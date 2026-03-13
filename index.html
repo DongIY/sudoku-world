@@ -260,7 +260,7 @@
       box-shadow: 0 6px 28px rgba(0,0,0,0.10);
       border-radius: 14px;
       overflow: hidden;
-      border: 3px solid var(--text);
+      border: 2px solid rgba(0,0,0,0.12);
       --cow-cell: 50px;
     }
     .cow-cell {
@@ -478,11 +478,11 @@
       border-radius: 3px; transition: width 0.3s ease;
     }
 
-    /* 牛牛棋区域边框 */
-    .cow-cell.region-top { border-top: 3px solid rgba(0,0,0,0.30) !important; }
-    .cow-cell.region-bottom { border-bottom: 3px solid rgba(0,0,0,0.30) !important; }
-    .cow-cell.region-left { border-left: 3px solid rgba(0,0,0,0.30) !important; }
-    .cow-cell.region-right { border-right: 3px solid rgba(0,0,0,0.30) !important; }
+    /* 牛牛棋区域边框 - 细线柔和风格 */
+    .cow-cell.region-top { border-top: 1.5px solid rgba(0,0,0,0.18) !important; }
+    .cow-cell.region-bottom { border-bottom: 1.5px solid rgba(0,0,0,0.18) !important; }
+    .cow-cell.region-left { border-left: 1.5px solid rgba(0,0,0,0.18) !important; }
+    .cow-cell.region-right { border-right: 1.5px solid rgba(0,0,0,0.18) !important; }
     .cow-info-item { padding: 5px 10px; border-radius: 10px; background: var(--surface); border: 2px solid var(--border); transition: all 0.3s; }
     .cow-info-item.done { border-color: var(--success); background: rgba(92,184,92,0.08); }
 
@@ -530,6 +530,24 @@
     .fade-in { animation: fadeIn 0.3s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
+    /* ===== 对角线数独 ===== */
+    .s-cell.diag-main { background: rgba(240,176,64,0.06); }
+    .s-cell.diag-anti { background: rgba(142,108,191,0.06); }
+    .s-cell.diag-both { background: linear-gradient(135deg, rgba(240,176,64,0.08), rgba(142,108,191,0.08)); }
+    .s-cell.diag-main.selected, .s-cell.diag-anti.selected, .s-cell.diag-both.selected { background: rgba(74,144,217,0.15); }
+
+    /* ===== 杀手数独 ===== */
+    .k-cage-label {
+      position: absolute; top: 1px; left: 2px;
+      font-size: 8px; font-weight: 700;
+      color: var(--accent); z-index: 1;
+      line-height: 1; pointer-events: none;
+    }
+    .s-cell.cage-top { border-top: 1.5px dashed rgba(224,96,80,0.35) !important; }
+    .s-cell.cage-bottom { border-bottom: 1.5px dashed rgba(224,96,80,0.35) !important; }
+    .s-cell.cage-left { border-left: 1.5px dashed rgba(224,96,80,0.35) !important; }
+    .s-cell.cage-right { border-right: 1.5px dashed rgba(224,96,80,0.35) !important; }
+
     /* ===== 响应式 ===== */
     @media (max-width: 420px) {
       :root { --cell-size: 36px; }
@@ -560,8 +578,8 @@
     <div class="m-preview-cell">🐮</div>
     <div class="m-preview-cell" style="font-size:14px;">●</div>
     <div class="m-preview-cell">＜</div>
-    <div class="m-preview-cell">5</div>
-    <div class="m-preview-cell">3</div>
+    <div class="m-preview-cell" style="font-size:14px;">✦</div>
+    <div class="m-preview-cell">🗡</div>
     <div class="m-preview-cell" style="font-size:14px;color:var(--gold);">●</div>
     <div class="m-preview-cell">7</div>
   </div>
@@ -595,6 +613,22 @@
       <div class="mode-info">
         <div class="mode-name">不等式数独</div>
         <div class="mode-desc">带大小比较约束的逻辑推理谜题</div>
+      </div>
+      <div class="mode-arrow">▸</div>
+    </div>
+    <div class="mode-card" onclick="showDiff('diagonal')">
+      <div class="mode-icon">✦</div>
+      <div class="mode-info">
+        <div class="mode-name">对角线数独</div>
+        <div class="mode-desc">两条对角线也不能有重复数字</div>
+      </div>
+      <div class="mode-arrow">▸</div>
+    </div>
+    <div class="mode-card" onclick="showDiff('killer')">
+      <div class="mode-icon">🗡️</div>
+      <div class="mode-info">
+        <div class="mode-name">杀手数独</div>
+        <div class="mode-desc">虚线笼内数字之和等于提示值</div>
       </div>
       <div class="mode-arrow">▸</div>
     </div>
@@ -686,6 +720,46 @@
     <button class="g-tool-btn" onclick="futoHint()">💡 提示</button>
     <button class="g-tool-btn" onclick="futoNewGame()">🔄 新局</button>
   </div>
+</div>
+
+<!-- ===== 对角线数独 ===== -->
+<div class="screen" id="diag-screen">
+  <div class="g-header">
+    <button class="g-back" onclick="showScreen('menu')">← 菜单</button>
+    <div class="g-stat"><div class="g-stat-label">时间</div><div class="g-stat-val time" id="d-time">0:00</div></div>
+    <div class="g-stat"><div class="g-stat-label">错误</div><div class="g-stat-val errors" id="d-errors">0/3</div></div>
+    <div class="g-stat"><div class="g-stat-label">提示</div><div class="g-stat-val hints" id="d-hints">3</div></div>
+    <button class="g-tool-btn" onclick="showRules('diagonal')">? 规则</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="d-progress" style="width:0%"></div></div>
+  <div class="g-tools">
+    <button class="g-tool-btn" onclick="diagUndo()">↩ 撤销</button>
+    <button class="g-tool-btn" id="d-note-toggle" onclick="diagToggleNotes()">✏ 笔记</button>
+    <button class="g-tool-btn" onclick="diagHint()">💡 提示</button>
+    <button class="g-tool-btn" onclick="diagNewGame()">🔄 新局</button>
+  </div>
+  <div class="sudoku-board" id="d-board"></div>
+  <div class="numpad" id="d-numpad"></div>
+</div>
+
+<!-- ===== 杀手数独 ===== -->
+<div class="screen" id="killer-screen">
+  <div class="g-header">
+    <button class="g-back" onclick="showScreen('menu')">← 菜单</button>
+    <div class="g-stat"><div class="g-stat-label">时间</div><div class="g-stat-val time" id="k-time">0:00</div></div>
+    <div class="g-stat"><div class="g-stat-label">错误</div><div class="g-stat-val errors" id="k-errors">0/3</div></div>
+    <div class="g-stat"><div class="g-stat-label">提示</div><div class="g-stat-val hints" id="k-hints">3</div></div>
+    <button class="g-tool-btn" onclick="showRules('killer')">? 规则</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="k-progress" style="width:0%"></div></div>
+  <div class="g-tools">
+    <button class="g-tool-btn" onclick="killerUndo()">↩ 撤销</button>
+    <button class="g-tool-btn" id="k-note-toggle" onclick="killerToggleNotes()">✏ 笔记</button>
+    <button class="g-tool-btn" onclick="killerHint()">💡 提示</button>
+    <button class="g-tool-btn" onclick="killerNewGame()">🔄 新局</button>
+  </div>
+  <div class="sudoku-board" id="k-board"></div>
+  <div class="numpad" id="k-numpad"></div>
 </div>
 
 <!-- ===== 胜利弹窗 ===== -->
@@ -793,7 +867,9 @@ function closeWin(){document.getElementById('win-overlay').classList.remove('act
 const rulesData={
   cow:{title:'🐮 牛牛棋规则',text:`在棋盘上放置牛，需满足：<br><br><strong>① 每行恰好1只牛</strong><br><strong>② 每列恰好1只牛</strong><br><strong>③ 每种颜色区域恰好1只牛</strong><br><strong>④ 牛与牛不能相邻</strong>（含对角线）<br><br>🎯 每个难度共5关，由简到难<br>💡 前几关会预先放好部分牛作为提示<br>📌 点击放牛 / 再点移除<br>📌 长按或右键标记排除（✕）`},
   color:{title:'🎨 色彩数独规则',text:`用颜色填满棋盘，类似经典数独：<br><br><strong>① 每行不重复颜色</strong><br><strong>② 每列不重复颜色</strong><br><strong>③ 每个宫格内不重复颜色</strong><br><br>💡 先选格子，再选色盘颜色<br>📌 点击 ⌫ 擦除`},
-  futoshiki:{title:'⚖️ 不等式数独规则',text:`在棋盘中填入1~N：<br><br><strong>① 每行每列不重复</strong><br><strong>② 满足所有不等式约束</strong><br>▼ = 上方 &gt; 下方，▲ = 上方 &lt; 下方<br>＜ ＞ = 左右大小关系<br><br>💡 选中格子后点数字填入`},
+  futoshiki:{title:'⚖️ 不等式数独规则',text:`在棋盘中填入1~N：<br><br><strong>① 每行每列不重复</strong><br><strong>② 满足所有不等式约束</strong><br>▲ = 上方 &lt; 下方，▼ = 上方 &gt; 下方<br>＜ ＞ = 左右大小关系<br><br>💡 选中格子后点数字填入`},
+  diagonal:{title:'✦ 对角线数独规则',text:`在9×9棋盘中填入1~9，除经典规则外：<br><br><strong>① 每行每列不重复</strong><br><strong>② 每个3×3宫格不重复</strong><br><strong>③ 两条主对角线不重复</strong><br><br>🟡 浅黄色 = 主对角线<br>🟣 浅紫色 = 副对角线<br><br>💡 对角线格子会有颜色标记`},
+  killer:{title:'🗡️ 杀手数独规则',text:`在9×9棋盘中填入1~9：<br><br><strong>① 每行每列不重复</strong><br><strong>② 每个3×3宫格不重复</strong><br><strong>③ 虚线笼内数字之和 = 左上角提示</strong><br><strong>④ 同一笼内数字不重复</strong><br><br>📌 笼子用虚线边框标出<br>💡 根据目标和与笼子大小推理可能的组合`},
 };
 const _rulesShownKey='sudoku_rules_shown';
 function _getRulesShown(){try{return JSON.parse(localStorage.getItem(_rulesShownKey))||{};}catch(e){return {};}}
@@ -806,8 +882,8 @@ function showRulesIfFirst(mode){if(!_getRulesShown()[mode]){showRules(mode);_set
 let currentMode='';
 function showDiff(mode){
   currentMode=mode;
-  const titles={sudoku:'🔢 经典数独',cow:'🐮 牛牛棋',color:'🎨 色彩数独',futoshiki:'⚖️ 不等式数独'};
-  const subs={sudoku:'选择难度开始挑战',cow:'选择棋盘大小',color:'选择难度',futoshiki:'选择棋盘大小'};
+  const titles={sudoku:'🔢 经典数独',cow:'🐮 牛牛棋',color:'🎨 色彩数独',futoshiki:'⚖️ 不等式数独',diagonal:'✦ 对角线数独',killer:'🗡️ 杀手数独'};
+  const subs={sudoku:'选择难度开始挑战',cow:'选择棋盘大小',color:'选择难度',futoshiki:'选择棋盘大小',diagonal:'选择难度开始挑战',killer:'选择难度开始挑战'};
   document.getElementById('diff-title').textContent=titles[mode]||'选择难度';
   document.getElementById('diff-sub').textContent=subs[mode]||'';
   const btns=document.getElementById('diff-btns');
@@ -831,6 +907,16 @@ function showDiff(mode){
       {label:'🌱 4×4',desc:'填入1-4',bestKey:'futo_4',fn:()=>startFuto(4)},
       {label:'🌿 5×5',desc:'填入1-5',bestKey:'futo_5',fn:()=>startFuto(5)},
       {label:'🌳 6×6',desc:'填入1-6',bestKey:'futo_6',fn:()=>startFuto(6)},
+    ],
+    diagonal:[
+      {label:'🌱 简单',desc:'对角线约束，提示较多',bestKey:'diag_easy',fn:()=>startDiag('easy')},
+      {label:'🌿 中等',desc:'需要综合推理',bestKey:'diag_medium',fn:()=>startDiag('medium')},
+      {label:'🌳 困难',desc:'对角线高手挑战',bestKey:'diag_hard',fn:()=>startDiag('hard')},
+    ],
+    killer:[
+      {label:'🌱 简单',desc:'笼子较小，提示较多',bestKey:'killer_easy',fn:()=>startKiller('easy')},
+      {label:'🌿 中等',desc:'需要加法推理',bestKey:'killer_medium',fn:()=>startKiller('medium')},
+      {label:'🌳 困难',desc:'大笼挑战，极限烧脑',bestKey:'killer_hard',fn:()=>startKiller('hard')},
     ],
   };
   btns.innerHTML='';
@@ -1490,7 +1576,7 @@ const Futoshiki = (() => {
         for(let c=0;c<size;c++){
           const ineq=document.createElement('div');ineq.className='f-ineq vert';
           const vi=r*size+c;
-          if(vIneq[vi]==='lt')ineq.textContent='▼';else if(vIneq[vi]==='gt')ineq.textContent='▲';else ineq.textContent='';
+          if(vIneq[vi]==='lt')ineq.textContent='▲';else if(vIneq[vi]==='gt')ineq.textContent='▼';else ineq.textContent='';
           boardEl.appendChild(ineq);
           if(c<size-1){const sp=document.createElement('div');sp.className='f-spacer';boardEl.appendChild(sp);}
         }
@@ -1538,11 +1624,354 @@ function futoErase(){Futoshiki.erase();}
 function futoHint(){Futoshiki.hint();}
 function futoNewGame(){startFuto(Futoshiki.size);}
 
+// ==========================================
+//  对角线数独 (Diagonal Sudoku)
+// ==========================================
+const DiagSudoku = (() => {
+  let board=[],solution=[],given=[],notes=[];
+  let selected=null,errors=0,maxErrors=3,hintsLeft=3;
+  let noteMode=false,history=[],totalBlanks=0;
+
+  function generate(difficulty){
+    const sol=Array.from({length:81},()=>0);fillDiagBoard(sol);solution=[...sol];
+    const remove={easy:36,medium:46,hard:54}[difficulty]||46;
+    board=[...sol];given=Array.from({length:81},()=>true);notes=Array.from({length:81},()=>new Set());
+    const indices=shuffle([...Array(81).keys()]);let removed=0;
+    for(const idx of indices){if(removed>=remove)break;board[idx]=0;given[idx]=false;removed++;}
+    totalBlanks=removed;selected=null;errors=0;hintsLeft=3;noteMode=false;history=[];
+  }
+  function fillDiagBoard(b){
+    const empty=b.indexOf(0);if(empty===-1)return true;
+    const nums=shuffle([1,2,3,4,5,6,7,8,9]);
+    for(const n of nums){if(isValidDiag(b,empty,n)){b[empty]=n;if(fillDiagBoard(b))return true;b[empty]=0;}}return false;
+  }
+  function isValidDiag(b,idx,num){
+    const r=Math.floor(idx/9),c=idx%9;
+    // 行列检查
+    for(let i=0;i<9;i++){if(b[r*9+i]===num)return false;if(b[i*9+c]===num)return false;}
+    // 宫格检查
+    const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+    for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)if(b[(br+dr)*9+(bc+dc)]===num)return false;
+    // 主对角线检查 (r===c)
+    if(r===c){for(let i=0;i<9;i++)if(b[i*9+i]===num)return false;}
+    // 副对角线检查 (r+c===8)
+    if(r+c===8){for(let i=0;i<9;i++)if(b[i*9+(8-i)]===num)return false;}
+    return true;
+  }
+  function getProgress(){
+    if(!totalBlanks)return 100;let f=0;
+    for(let i=0;i<81;i++)if(!given[i]&&board[i]&&board[i]===solution[i])f++;
+    return Math.round(f/totalBlanks*100);
+  }
+  function render(){
+    const boardEl=document.getElementById('d-board');boardEl.innerHTML='';
+    for(let i=0;i<81;i++){
+      const r=Math.floor(i/9),c=i%9;
+      const cell=document.createElement('div');cell.className='s-cell';
+      if(given[i])cell.classList.add('given');else if(board[i])cell.classList.add('user');
+      if(c%3===2&&c<8)cell.classList.add('box-right');
+      if(r%3===2&&r<8)cell.classList.add('box-bottom');
+      // 对角线标记
+      const isMain=(r===c),isAnti=(r+c===8);
+      if(isMain&&isAnti)cell.classList.add('diag-both');
+      else if(isMain)cell.classList.add('diag-main');
+      else if(isAnti)cell.classList.add('diag-anti');
+      if(i===selected)cell.classList.add('selected');
+      if(selected!==null){
+        const sr=Math.floor(selected/9),sc=selected%9;
+        if(r===sr||c===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(c/3)===Math.floor(sc/3)))cell.classList.add('highlighted');
+        if(board[i]&&board[i]===board[selected]&&i!==selected)cell.classList.add('same-num');
+      }
+      if(board[i]&&!given[i]&&board[i]!==solution[i])cell.classList.add('error');
+      if(board[i]){cell.textContent=board[i];}
+      else if(notes[i]&&notes[i].size>0){
+        const nd=document.createElement('div');nd.className='notes';
+        for(let n=1;n<=9;n++){const s=document.createElement('span');s.textContent=notes[i].has(n)?n:'';nd.appendChild(s);}
+        cell.appendChild(nd);
+      }
+      cell.onclick=()=>{selected=i;sfxPlace();render();};
+      boardEl.appendChild(cell);
+    }
+    updateDiagNumpad();
+    document.getElementById('d-errors').textContent=`${errors}/${maxErrors}`;
+    document.getElementById('d-hints').textContent=hintsLeft;
+    document.getElementById('d-note-toggle').classList.toggle('active',noteMode);
+    document.getElementById('d-progress').style.width=getProgress()+'%';
+  }
+  function placeNumber(num){
+    if(selected===null||given[selected])return;
+    if(noteMode){
+      if(!notes[selected])notes[selected]=new Set();
+      if(notes[selected].has(num))notes[selected].delete(num);else notes[selected].add(num);
+      sfxPlace();render();return;
+    }
+    history.push({idx:selected,prev:board[selected],prevNotes:notes[selected]?new Set(notes[selected]):new Set()});
+    board[selected]=num;notes[selected]=new Set();
+    if(num!==solution[selected]){
+      errors++;sfxError();
+      if(errors>=maxErrors){render();setTimeout(()=>showWin('😔','游戏结束',`<div class="win-stat">错误达上限</div><div class="win-stat">用时 <strong>${formatTime(timerSeconds)}</strong></div>`,0,false,()=>startDiag(currentDiagDiff)));return;}
+    }else{
+      sfxSuccess();
+      const r=Math.floor(selected/9),c=selected%9,br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+      for(let i=0;i<9;i++){notes[r*9+i]?.delete(num);notes[i*9+c]?.delete(num);}
+      for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)notes[(br+dr)*9+(bc+dc)]?.delete(num);
+      if(r===c)for(let i=0;i<9;i++)notes[i*9+i]?.delete(num);
+      if(r+c===8)for(let i=0;i<9;i++)notes[i*9+(8-i)]?.delete(num);
+    }
+    render();checkDiagWin();
+  }
+  function erase(){
+    if(selected===null||given[selected])return;
+    history.push({idx:selected,prev:board[selected],prevNotes:notes[selected]?new Set(notes[selected]):new Set()});
+    board[selected]=0;notes[selected]=new Set();render();
+  }
+  function undo(){if(!history.length)return;const h=history.pop();board[h.idx]=h.prev;notes[h.idx]=h.prevNotes;render();}
+  function toggleNotes(){noteMode=!noteMode;render();}
+  function hint(){
+    if(hintsLeft<=0)return;
+    const empties=[];for(let i=0;i<81;i++)if(!board[i])empties.push(i);
+    if(!empties.length)return;
+    const idx=empties[Math.floor(Math.random()*empties.length)];
+    board[idx]=solution[idx];given[idx]=true;hintsLeft--;selected=idx;sfxSuccess();render();
+    document.getElementById('d-board').children[idx].classList.add('success-flash');checkDiagWin();
+  }
+  function updateDiagNumpad(){
+    const numpad=document.getElementById('d-numpad');numpad.innerHTML='';
+    for(let n=1;n<=9;n++){
+      const btn=document.createElement('button');btn.className='numpad-btn';btn.textContent=n;
+      const count=board.filter(v=>v===n).length;
+      if(count>=9)btn.classList.add('filled');
+      else{const badge=document.createElement('span');badge.className='count-badge';badge.textContent=9-count;btn.appendChild(badge);}
+      btn.onclick=()=>placeNumber(n);numpad.appendChild(btn);
+    }
+    const eb=document.createElement('button');eb.className='numpad-btn erase';eb.textContent='⌫ 擦除';eb.onclick=erase;numpad.appendChild(eb);
+  }
+  function checkDiagWin(){
+    for(let i=0;i<81;i++)if(board[i]!==solution[i])return;
+    const time=timerSeconds;
+    const stars=calcStars(time,errors,maxErrors,{mid:360,slow:720});
+    const isNew=checkAndSetBest('diag_'+currentDiagDiff,time,errors);
+    setTimeout(()=>showWin('✦','对角线数独完成！',`<div class="win-stat">用时 <strong>${formatTime(time)}</strong></div><div class="win-stat">错误 <strong>${errors}</strong> 次</div>`,stars,isNew,()=>startDiag(currentDiagDiff)),300);
+  }
+  return{generate,render,placeNumber,erase,undo,toggleNotes,hint};
+})();
+
+let currentDiagDiff='easy';
+function startDiag(diff){
+  currentDiagDiff=diff;showLoading();
+  setTimeout(()=>{DiagSudoku.generate(diff);hideLoading();showScreen('diag-screen');DiagSudoku.render();startTimer('d-time');showRulesIfFirst('diagonal');},50);
+}
+function diagUndo(){DiagSudoku.undo();}
+function diagToggleNotes(){DiagSudoku.toggleNotes();}
+function diagHint(){DiagSudoku.hint();}
+function diagNewGame(){startDiag(currentDiagDiff);}
+
+// ==========================================
+//  杀手数独 (Killer Sudoku)
+// ==========================================
+const KillerSudoku = (() => {
+  let board=[],solution=[],given=[],notes=[];
+  let selected=null,errors=0,maxErrors=3,hintsLeft=3;
+  let noteMode=false,history=[],totalBlanks=0;
+  let cages=[]; // [{cells:[idx,...], sum:number}]
+  let cellCage=[]; // cellCage[idx] = cage index
+
+  function generate(difficulty){
+    // 先生成完整解
+    const sol=Array.from({length:81},()=>0);fillKillerBoard(sol);solution=[...sol];
+    // 生成笼子
+    generateCages(sol);
+    // 移除数字
+    const remove={easy:55,medium:65,hard:72}[difficulty]||65;
+    board=Array(81).fill(0);given=Array(81).fill(false);notes=Array.from({length:81},()=>new Set());
+    // 杀手数独一般没有预填数字（全靠笼子提示），简单模式给一些
+    const prefill=81-remove;
+    if(prefill>0){
+      const indices=shuffle([...Array(81).keys()]);
+      for(let i=0;i<prefill;i++){board[indices[i]]=sol[indices[i]];given[indices[i]]=true;}
+    }
+    totalBlanks=81-prefill;selected=null;errors=0;hintsLeft=3;noteMode=false;history=[];
+  }
+  function fillKillerBoard(b){
+    const empty=b.indexOf(0);if(empty===-1)return true;
+    const nums=shuffle([1,2,3,4,5,6,7,8,9]);
+    for(const n of nums){if(isValidK(b,empty,n)){b[empty]=n;if(fillKillerBoard(b))return true;b[empty]=0;}}return false;
+  }
+  function isValidK(b,idx,num){
+    const r=Math.floor(idx/9),c=idx%9;
+    for(let i=0;i<9;i++){if(b[r*9+i]===num)return false;if(b[i*9+c]===num)return false;}
+    const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+    for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)if(b[(br+dr)*9+(bc+dc)]===num)return false;
+    return true;
+  }
+  function generateCages(sol){
+    cages=[];cellCage=Array(81).fill(-1);
+    const visited=Array(81).fill(false);
+    const indices=shuffle([...Array(81).keys()]);
+    for(const start of indices){
+      if(visited[start])continue;
+      // 生成一个笼子（2-4格相邻）
+      const cageCells=[start];visited[start]=true;
+      const maxSize=2+Math.floor(Math.random()*3); // 2-4
+      for(let attempt=0;attempt<10&&cageCells.length<maxSize;attempt++){
+        // 从已有笼子格子的邻居中选一个未访问的
+        const candidates=[];
+        for(const ci of cageCells){
+          const cr=Math.floor(ci/9),cc=ci%9;
+          [[0,1],[0,-1],[1,0],[-1,0]].forEach(([dr,dc])=>{
+            const nr=cr+dr,nc=cc+dc;
+            if(nr>=0&&nr<9&&nc>=0&&nc<9){const ni=nr*9+nc;if(!visited[ni]&&!candidates.includes(ni))candidates.push(ni);}
+          });
+        }
+        if(!candidates.length)break;
+        const next=candidates[Math.floor(Math.random()*candidates.length)];
+        cageCells.push(next);visited[next]=true;
+      }
+      const sum=cageCells.reduce((a,ci)=>a+sol[ci],0);
+      const cageIdx=cages.length;
+      cages.push({cells:cageCells,sum});
+      cageCells.forEach(ci=>cellCage[ci]=cageIdx);
+    }
+  }
+  function getProgress(){
+    if(!totalBlanks)return 100;let f=0;
+    for(let i=0;i<81;i++)if(!given[i]&&board[i]&&board[i]===solution[i])f++;
+    return Math.round(f/totalBlanks*100);
+  }
+  function render(){
+    const boardEl=document.getElementById('k-board');boardEl.innerHTML='';
+    for(let i=0;i<81;i++){
+      const r=Math.floor(i/9),c=i%9;
+      const cell=document.createElement('div');cell.className='s-cell';
+      if(given[i])cell.classList.add('given');else if(board[i])cell.classList.add('user');
+      if(c%3===2&&c<8)cell.classList.add('box-right');
+      if(r%3===2&&r<8)cell.classList.add('box-bottom');
+      // 笼子边框
+      const ci=cellCage[i];
+      if(ci>=0){
+        const cage=cages[ci];
+        const cSet=new Set(cage.cells);
+        if(!cSet.has(i-9)||cellCage[i-9]!==ci)cell.classList.add('cage-top');
+        if(!cSet.has(i+9)||cellCage[i+9]!==ci)cell.classList.add('cage-bottom');
+        if(c===0||!cSet.has(i-1)||cellCage[i-1]!==ci)cell.classList.add('cage-left');
+        if(c===8||!cSet.has(i+1)||cellCage[i+1]!==ci)cell.classList.add('cage-right');
+        // 笼子标签（左上角格子显示总和）
+        const topLeft=cage.cells.reduce((a,b)=>{
+          const ar=Math.floor(a/9),ac=a%9,br2=Math.floor(b/9),bc=b%9;
+          return ar<br2||(ar===br2&&ac<bc)?a:b;
+        });
+        if(i===topLeft){
+          const label=document.createElement('div');label.className='k-cage-label';label.textContent=cage.sum;
+          cell.appendChild(label);
+        }
+      }
+      if(i===selected)cell.classList.add('selected');
+      if(selected!==null){
+        const sr=Math.floor(selected/9),sc=selected%9;
+        if(r===sr||c===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(c/3)===Math.floor(sc/3)))cell.classList.add('highlighted');
+        if(board[i]&&board[i]===board[selected]&&i!==selected)cell.classList.add('same-num');
+      }
+      if(board[i]&&!given[i]&&board[i]!==solution[i])cell.classList.add('error');
+      if(board[i]){
+        const numSpan=document.createElement('span');numSpan.textContent=board[i];
+        cell.appendChild(numSpan);
+      }
+      else if(notes[i]&&notes[i].size>0){
+        const nd=document.createElement('div');nd.className='notes';
+        for(let n=1;n<=9;n++){const s=document.createElement('span');s.textContent=notes[i].has(n)?n:'';nd.appendChild(s);}
+        cell.appendChild(nd);
+      }
+      cell.onclick=()=>{selected=i;sfxPlace();render();};
+      boardEl.appendChild(cell);
+    }
+    updateKillerNumpad();
+    document.getElementById('k-errors').textContent=`${errors}/${maxErrors}`;
+    document.getElementById('k-hints').textContent=hintsLeft;
+    document.getElementById('k-note-toggle').classList.toggle('active',noteMode);
+    document.getElementById('k-progress').style.width=getProgress()+'%';
+  }
+  function placeNumber(num){
+    if(selected===null||given[selected])return;
+    if(noteMode){
+      if(!notes[selected])notes[selected]=new Set();
+      if(notes[selected].has(num))notes[selected].delete(num);else notes[selected].add(num);
+      sfxPlace();render();return;
+    }
+    history.push({idx:selected,prev:board[selected],prevNotes:notes[selected]?new Set(notes[selected]):new Set()});
+    board[selected]=num;notes[selected]=new Set();
+    if(num!==solution[selected]){
+      errors++;sfxError();
+      if(errors>=maxErrors){render();setTimeout(()=>showWin('😔','游戏结束',`<div class="win-stat">错误达上限</div><div class="win-stat">用时 <strong>${formatTime(timerSeconds)}</strong></div>`,0,false,()=>startKiller(currentKillerDiff)));return;}
+    }else{
+      sfxSuccess();
+      const r=Math.floor(selected/9),c=selected%9,br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+      for(let i=0;i<9;i++){notes[r*9+i]?.delete(num);notes[i*9+c]?.delete(num);}
+      for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)notes[(br+dr)*9+(bc+dc)]?.delete(num);
+    }
+    render();checkKillerWin();
+  }
+  function erase(){
+    if(selected===null||given[selected])return;
+    history.push({idx:selected,prev:board[selected],prevNotes:notes[selected]?new Set(notes[selected]):new Set()});
+    board[selected]=0;notes[selected]=new Set();render();
+  }
+  function undo(){if(!history.length)return;const h=history.pop();board[h.idx]=h.prev;notes[h.idx]=h.prevNotes;render();}
+  function toggleNotes(){noteMode=!noteMode;render();}
+  function hint(){
+    if(hintsLeft<=0)return;
+    const empties=[];for(let i=0;i<81;i++)if(!board[i])empties.push(i);
+    if(!empties.length)return;
+    const idx=empties[Math.floor(Math.random()*empties.length)];
+    board[idx]=solution[idx];given[idx]=true;hintsLeft--;selected=idx;sfxSuccess();render();
+    document.getElementById('k-board').children[idx].classList.add('success-flash');checkKillerWin();
+  }
+  function updateKillerNumpad(){
+    const numpad=document.getElementById('k-numpad');numpad.innerHTML='';
+    for(let n=1;n<=9;n++){
+      const btn=document.createElement('button');btn.className='numpad-btn';btn.textContent=n;
+      const count=board.filter(v=>v===n).length;
+      if(count>=9)btn.classList.add('filled');
+      else{const badge=document.createElement('span');badge.className='count-badge';badge.textContent=9-count;btn.appendChild(badge);}
+      btn.onclick=()=>placeNumber(n);numpad.appendChild(btn);
+    }
+    const eb=document.createElement('button');eb.className='numpad-btn erase';eb.textContent='⌫ 擦除';eb.onclick=erase;numpad.appendChild(eb);
+  }
+  function checkKillerWin(){
+    for(let i=0;i<81;i++)if(board[i]!==solution[i])return;
+    const time=timerSeconds;
+    const stars=calcStars(time,errors,maxErrors,{mid:480,slow:900});
+    const isNew=checkAndSetBest('killer_'+currentKillerDiff,time,errors);
+    setTimeout(()=>showWin('🗡️','杀手数独完成！',`<div class="win-stat">用时 <strong>${formatTime(time)}</strong></div><div class="win-stat">错误 <strong>${errors}</strong> 次</div>`,stars,isNew,()=>startKiller(currentKillerDiff)),300);
+  }
+  return{generate,render,placeNumber,erase,undo,toggleNotes,hint};
+})();
+
+let currentKillerDiff='easy';
+function startKiller(diff){
+  currentKillerDiff=diff;showLoading();
+  setTimeout(()=>{KillerSudoku.generate(diff);hideLoading();showScreen('killer-screen');KillerSudoku.render();startTimer('k-time');showRulesIfFirst('killer');},50);
+}
+function killerUndo(){KillerSudoku.undo();}
+function killerToggleNotes(){KillerSudoku.toggleNotes();}
+function killerHint(){KillerSudoku.hint();}
+function killerNewGame(){startKiller(currentKillerDiff);}
+
 // 键盘支持
 document.addEventListener('keydown',(e)=>{
-  if(!document.getElementById('futo-screen').classList.contains('active'))return;
-  const n=parseInt(e.key);if(n>=1&&n<=Futoshiki.size)Futoshiki.placeNum(n);
-  if(e.key==='Backspace'||e.key==='Delete')Futoshiki.erase();
+  if(document.getElementById('futo-screen').classList.contains('active')){
+    const n=parseInt(e.key);if(n>=1&&n<=Futoshiki.size)Futoshiki.placeNum(n);
+    if(e.key==='Backspace'||e.key==='Delete')Futoshiki.erase();
+  }
+  if(document.getElementById('diag-screen').classList.contains('active')){
+    const n=parseInt(e.key);if(n>=1&&n<=9)DiagSudoku.placeNumber(n);
+    if(e.key==='Backspace'||e.key==='Delete')DiagSudoku.erase();
+    if(e.key==='z'&&e.ctrlKey)DiagSudoku.undo();
+  }
+  if(document.getElementById('killer-screen').classList.contains('active')){
+    const n=parseInt(e.key);if(n>=1&&n<=9)KillerSudoku.placeNumber(n);
+    if(e.key==='Backspace'||e.key==='Delete')KillerSudoku.erase();
+    if(e.key==='z'&&e.ctrlKey)KillerSudoku.undo();
+  }
 });
 
 // 初始化
@@ -1554,8 +1983,8 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&currentTimer){_timerElId=currentTimer;stopTimer();}
   else if(!document.hidden&&_timerElId){
     // 恢复计时（不重置秒数）
-    const screens=['sudoku-screen','cow-screen','color-screen','futo-screen'];
-    const elIds=['s-time','cow-time','c-time','f-time'];
+    const screens=['sudoku-screen','cow-screen','color-screen','futo-screen','diag-screen','killer-screen'];
+    const elIds=['s-time','cow-time','c-time','f-time','d-time','k-time'];
     for(let i=0;i<screens.length;i++){
       if(document.getElementById(screens[i]).classList.contains('active')){
         const el=document.getElementById(elIds[i]);
