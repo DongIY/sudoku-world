@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>数独世界 · Sudoku World</title>
+  <meta name="theme-color" content="#faf5ef">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Quicksand:wght@400;600;700&display=swap');
+
+    :root {
+      --bg: #faf5ef;
+      --surface: #fff;
+      --border: #e8ddd0;
+      --text: #3a2e22;
+      --text-dim: #a09080;
+      --accent: #e06050;
+      --accent2: #4a90d9;
+      --accent3: #8e6cbf;
+      --success: #5cb85c;
+      --gold: #f0b040;
+      --error: #e74c3c;
+      --cell-size: 42px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; touch-action: manipulation; }
+
+    body {
+      font-family: 'Quicksand', 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex; flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-y: auto;
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(224,96,80,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(74,144,217,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 90%, rgba(240,176,64,0.06) 0%, transparent 50%);
+    }
+
+    .screen { display: none; flex-direction: column; align-items: center; width: 100%; max-width: 520px; padding: 16px; }
+    .screen.active { display: flex; }
+
+    /* ===== 主菜单 ===== */
+    #menu { justify-content: center; min-height: 90vh; }
+    .m-title {
+      font-size: clamp(28px, 7vw, 44px);
+      font-weight: 900; color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .m-sub {
+      font-size: 13px; color: var(--text-dim);
+      margin-bottom: 20px; letter-spacing: 3px;
+    }
+    .m-grid-preview {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      margin-bottom: 28px;
+    }
+    .m-preview-cell {
+      width: 36px; height: 36px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 900;
+      color: var(--accent2);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      animation: cellFloat 2.5s ease-in-out infinite;
+    }
+    .m-preview-cell:nth-child(2) { animation-delay: 0.2s; color: var(--accent); }
+    .m-preview-cell:nth-child(3) { animation-delay: 0.4s; color: var(--accent3); }
+    .m-preview-cell:nth-child(4) { animation-delay: 0.6s; color: var(--success); }
+    .m-preview-cell:nth-child(5) { animation-delay: 0.3s; color: var(--gold); }
+    .m-preview-cell:nth-child(6) { animation-delay: 0.5s; }
+    .m-preview-cell:nth-child(7) { animation-delay: 0.7s; color: var(--accent); }
+    .m-preview-cell:nth-child(8) { animation-delay: 0.1s; color: var(--accent3); }
+    @keyframes cellFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .mode-cards { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-bottom: 20px; }
+    .mode-card {
+      padding: 14px 18px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.25s;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .mode-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(224,96,80,0.12);
+    }
+    .mode-card:active { transform: translateY(0); }
+    .mode-icon { font-size: 28px; flex-shrink: 0; }
+    .mode-info { flex: 1; }
+    .mode-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+    .mode-desc { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
+    .mode-arrow { color: var(--text-dim); font-size: 14px; }
+
+    /* ===== 难度选择 ===== */
+    #diff-screen { justify-content: center; min-height: 80vh; }
+    .diff-title { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+    .diff-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 24px; }
+    .diff-btns { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 280px; }
+    .diff-btn {
+      padding: 14px;
+      font-family: 'Quicksand', 'Noto Sans SC', sans-serif;
+      font-size: 15px; font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .diff-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(224,96,80,0.12);
+    }
+    .diff-btn span { font-size: 11px; color: var(--text-dim); display: block; margin-top: 2px; font-weight: 400; }
+    .diff-back {
+      margin-top: 20px;
+      background: none; border: 2px solid var(--border);
+      border-radius: 8px; padding: 8px 20px;
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      color: var(--text-dim); cursor: pointer; transition: all 0.2s;
+    }
+    .diff-back:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ===== 游戏界面通用 ===== */
+    .g-header {
+      display: flex; justify-content: space-between;
+      align-items: center; width: 100%;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .g-stat { text-align: center; }
+    .g-stat-label { font-size: 10px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; }
+    .g-stat-val { font-size: 20px; font-weight: 900; }
+    .g-stat-val.time { color: var(--accent2); }
+    .g-stat-val.errors { color: var(--error); }
+    .g-stat-val.hints { color: var(--gold); }
+    .g-back {
+      background: none; border: 2px solid var(--border);
+      border-radius: 8px; padding: 5px 10px;
+      font-family: inherit; font-size: 11px; font-weight: 700;
+      color: var(--text-dim); cursor: pointer; transition: all 0.2s;
+    }
+    .g-back:hover { border-color: var(--accent); color: var(--accent); }
+
+    .g-tools {
+      display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center;
+    }
+    .g-tool-btn {
+      padding: 6px 12px;
+      font-family: inherit; font-size: 11px; font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text-dim);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .g-tool-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+    .g-tool-btn.active { border-color: var(--accent2); color: var(--accent2); background: rgba(74,144,217,0.08); }
+
+    /* ===== 数独棋盘 ===== */
+    .sudoku-board {
+      display: grid;
+      grid-template-columns: repeat(9, var(--cell-size));
+      grid-template-rows: repeat(9, var(--cell-size));
+      gap: 1px;
+      background: var(--border);
+      border: 3px solid var(--text);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .s-cell {
+      width: var(--cell-size); height: var(--cell-size);
+      background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s;
+      position: relative;
+      user-select: none;
+    }
+    .s-cell.given { color: var(--text); font-weight: 900; cursor: default; }
+    .s-cell.user { color: var(--accent2); }
+    .s-cell.selected { background: rgba(74,144,217,0.15); }
+    .s-cell.highlighted { background: rgba(74,144,217,0.06); }
+    .s-cell.same-num { background: rgba(74,144,217,0.12); }
+    .s-cell.error { color: var(--error); background: rgba(231,76,60,0.08); }
+    .s-cell.error-flash { animation: errorShake 0.3s ease; }
+    @keyframes errorShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+    .s-cell.success-flash { animation: successPop 0.4s ease; }
+    @keyframes successPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.15); background: rgba(92,184,92,0.2); }
+      100% { transform: scale(1); }
+    }
+    /* 3x3 宫格粗线 */
+    .s-cell.box-right { border-right: 2px solid var(--text); }
+    .s-cell.box-bottom { border-bottom: 2px solid var(--text); }
+
+    /* 笔记模式小数字 */
+    .s-cell .notes {
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      position: absolute; inset: 2px;
+      pointer-events: none;
+    }
+    .s-cell .notes span {
+      font-size: 9px; font-weight: 600;
+      color: var(--text-dim);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* 数字键盘 */
+    .numpad {
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 10px;
+    }
+    .numpad-btn {
+      width: 40px; height: 44px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      font-family: inherit; font-size: 18px; font-weight: 900;
+      color: var(--text);
+      cursor: pointer; transition: all 0.15s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .numpad-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .numpad-btn:active { transform: translateY(1px); }
+    .numpad-btn.filled { opacity: 0.3; pointer-events: none; }
+    .numpad-btn.erase {
+      width: auto; padding: 0 14px;
+      font-size: 13px; font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    /* ===== 牛牛棋棋盘 ===== */
+    .cow-board {
+      display: grid;
+      gap: 0;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      border-radius: 8px;
+      overflow: hidden;
+      border: 3px solid var(--text);
+    }
+    .cow-cell {
+      width: var(--cell-size); height: var(--cell-size);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      cursor: pointer; transition: all 0.2s;
+      position: relative;
+      user-select: none;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .cow-cell:hover { filter: brightness(0.93); }
+    .cow-cell.has-cow { font-size: 24px; }
+    .cow-cell.has-x::after {
+      content: '✕';
+      font-size: 20px; font-weight: 900;
+      color: rgba(0,0,0,0.25);
+    }
+    .cow-cell.error-cell { animation: errorShake 0.3s ease; box-shadow: inset 0 0 0 2px var(--error); }
+    .cow-cell.hint-cell { box-shadow: inset 0 0 0 2px var(--gold); }
+
+    .cow-info {
+      display: flex; gap: 16px; margin-bottom: 10px;
+      font-size: 13px; font-weight: 700;
+    }
+    .cow-info-item { display: flex; align-items: center; gap: 4px; }
+
+    /* ===== 颜色数独 ===== */
+    .color-board {
+      display: grid;
+      gap: 1px;
+      background: var(--border);
+      border: 3px solid var(--text);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .c-cell {
+      width: var(--cell-size); height: var(--cell-size);
+      background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s;
+      position: relative;
+      user-select: none;
+      border-radius: 2px;
+    }
+    .c-cell.given { cursor: default; }
+    .c-cell.selected { box-shadow: inset 0 0 0 3px var(--text); }
+    .c-cell.error { animation: errorShake 0.3s ease; }
+    .c-cell .color-dot {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      transition: all 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .c-cell.box-right { border-right: 2px solid var(--text); }
+    .c-cell.box-bottom { border-bottom: 2px solid var(--text); }
+
+    .color-palette {
+      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center;
+    }
+    .palette-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .palette-btn:hover { transform: scale(1.15); }
+    .palette-btn.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+    .palette-btn.filled { opacity: 0.3; }
+
+    /* ===== 不等式数独 (Futoshiki) ===== */
+    .futo-board {
+      display: grid;
+      gap: 0;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .f-cell {
+      width: var(--cell-size); height: var(--cell-size);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+      user-select: none;
+    }
+    .f-cell.given { color: var(--text); font-weight: 900; cursor: default; background: rgba(0,0,0,0.02); }
+    .f-cell.user { color: var(--accent2); }
+    .f-cell.selected { background: rgba(74,144,217,0.15); border-color: var(--accent2); }
+    .f-cell.error { color: var(--error); border-color: var(--error); }
+    .f-ineq {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 900;
+      color: var(--accent);
+      user-select: none;
+    }
+    .f-ineq.horiz { width: 16px; height: var(--cell-size); }
+    .f-ineq.vert { height: 16px; width: var(--cell-size); }
+    .f-spacer { width: 16px; height: 16px; }
+
+    /* ===== 胜利弹窗 ===== */
+    #win-overlay {
+      position: fixed; inset: 0;
+      background: rgba(250,245,239,0.95);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 200;
+      backdrop-filter: blur(8px);
+    }
+    #win-overlay.active { display: flex; }
+    .win-title {
+      font-size: 32px; font-weight: 900;
+      color: var(--gold); margin-bottom: 6px;
+    }
+    .win-stars { font-size: 32px; letter-spacing: 8px; margin-bottom: 16px; }
+    .win-stats { margin-bottom: 20px; text-align: center; }
+    .win-stat { font-size: 13px; color: var(--text-dim); margin-bottom: 4px; }
+    .win-stat strong { color: var(--text); font-weight: 700; }
+    .win-new { font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 12px; }
+    .win-btns { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .win-btn {
+      width: 200px; padding: 12px;
+      font-family: inherit; font-size: 14px; font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .win-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .win-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .win-btn.primary:hover { background: #c94a3c; }
+
+    /* ===== 规则弹窗 ===== */
+    .rules-overlay {
+      position: fixed; inset: 0;
+      background: rgba(250,245,239,0.95);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 190; padding: 20px;
+      backdrop-filter: blur(8px);
+    }
+    .rules-overlay.active { display: flex; }
+    .rules-box {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 24px; max-width: 380px; width: 100%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    }
+    .rules-title { font-size: 18px; font-weight: 900; margin-bottom: 12px; text-align: center; }
+    .rules-text { font-size: 13px; line-height: 1.8; color: var(--text-dim); margin-bottom: 16px; }
+    .rules-text strong { color: var(--text); }
+    .rules-close {
+      display: block; margin: 0 auto;
+      padding: 10px 32px;
+      font-family: inherit; font-size: 14px; font-weight: 700;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      background: var(--accent); color: #fff;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .rules-close:hover { background: #c94a3c; }
+
+    /* ===== 加载遮罩 ===== */
+    #loading-overlay {
+      position: fixed; inset: 0;
+      background: rgba(250,245,239,0.92);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 300; backdrop-filter: blur(6px);
+    }
+    #loading-overlay.active { display: flex; }
+    .loading-spinner {
+      width: 40px; height: 40px;
+      border: 4px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 14px; font-weight: 700; color: var(--text-dim); }
+
+    /* ===== 进度条 ===== */
+    .progress-bar {
+      width: 100%; height: 6px; background: var(--border);
+      border-radius: 3px; margin-bottom: 10px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold));
+      border-radius: 3px; transition: width 0.3s ease;
+    }
+
+    /* 牛牛棋区域边框 */
+    .cow-cell.region-top { border-top: 3px solid rgba(0,0,0,0.35) !important; }
+    .cow-cell.region-bottom { border-bottom: 3px solid rgba(0,0,0,0.35) !important; }
+    .cow-cell.region-left { border-left: 3px solid rgba(0,0,0,0.35) !important; }
+    .cow-cell.region-right { border-right: 3px solid rgba(0,0,0,0.35) !important; }
+    .cow-info-item { padding: 4px 8px; border-radius: 8px; background: var(--surface); border: 2px solid var(--border); transition: all 0.2s; }
+    .cow-info-item.done { border-color: var(--success); background: rgba(92,184,92,0.08); }
+
+    /* 色彩数独高亮 */
+    .c-cell.highlighted { background: rgba(74,144,217,0.06); }
+    /* 色彩数独色块更大 */
+    .c-cell .color-dot { width: 30px; height: 30px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    /* 擦除按钮 */
+    .palette-btn.erase-btn {
+      background: var(--surface) !important;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; border-color: var(--border);
+    }
+    .palette-btn.erase-btn::after { content: '⌫'; }
+
+    /* 不等式数独高亮 */
+    .f-cell.highlighted { background: rgba(74,144,217,0.06); }
+    .f-ineq.horiz { width: 20px; }
+    .f-ineq.vert { height: 20px; }
+    .f-spacer { width: 20px; height: 20px; }
+
+    /* 胜利弹窗增强 */
+    .win-emoji { font-size: 56px; margin-bottom: 8px; animation: winBounce 0.6s ease; }
+    @keyframes winBounce { 0%{transform:scale(0)} 50%{transform:scale(1.3)} 100%{transform:scale(1)} }
+    .win-star { display: inline-block; }
+    .win-star.earned { animation: starPop 0.4s ease forwards; }
+    @keyframes starPop { 0%{transform:scale(0) rotate(-30deg);opacity:0} 60%{transform:scale(1.3) rotate(10deg);opacity:1} 100%{transform:scale(1) rotate(0);opacity:1} }
+    .win-star.dim { opacity: 0.2; }
+    .win-new { font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 12px; display: none; }
+    .win-new.show { display: block; }
+    .diff-btn .best-record { font-size: 10px; color: var(--gold); font-weight: 700; margin-top: 4px; }
+    .mode-best { font-size: 10px; color: var(--gold); font-weight: 700; margin-top: 2px; }
+
+    /* 数字键盘计数角标 */
+    .numpad-btn { position: relative; }
+    .numpad-btn .count-badge {
+      position: absolute; top: -4px; right: -4px;
+      background: var(--accent); color: #fff;
+      font-size: 8px; font-weight: 900;
+      width: 16px; height: 16px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ===== 通用动画 ===== */
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== 响应式 ===== */
+    @media (max-width: 420px) {
+      :root { --cell-size: 36px; }
+      .numpad-btn { width: 34px; height: 38px; font-size: 16px; }
+      .s-cell .notes span { font-size: 7px; }
+    }
+    @media (max-width: 360px) {
+      :root { --cell-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== 加载遮罩 ===== -->
+<div id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">生成谜题中…</div>
+</div>
+
+<!-- ===== 主菜单 ===== -->
+<div class="screen active" id="menu">
+  <div class="m-title">Sudoku World</div>
+  <div class="m-sub">数 独 世 界</div>
+  <div class="m-grid-preview">
+    <div class="m-preview-cell">9</div>
+    <div class="m-preview-cell">🐮</div>
+    <div class="m-preview-cell" style="font-size:14px;">●</div>
+    <div class="m-preview-cell">＜</div>
+    <div class="m-preview-cell">5</div>
+    <div class="m-preview-cell">3</div>
+    <div class="m-preview-cell" style="font-size:14px;color:var(--gold);">●</div>
+    <div class="m-preview-cell">7</div>
+  </div>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="showDiff('sudoku')">
+      <div class="mode-icon">🔢</div>
+      <div class="mode-info">
+        <div class="mode-name">经典数独</div>
+        <div class="mode-desc">9×9 标准数独，三种难度随机生成</div>
+      </div>
+      <div class="mode-arrow">▸</div>
+    </div>
+    <div class="mode-card" onclick="showDiff('cow')">
+      <div class="mode-icon">🐮</div>
+      <div class="mode-info">
+        <div class="mode-name">牛牛棋</div>
+        <div class="mode-desc">每行每列每色恰好1只牛，牛与牛不相邻</div>
+      </div>
+      <div class="mode-arrow">▸</div>
+    </div>
+    <div class="mode-card" onclick="showDiff('color')">
+      <div class="mode-icon">🎨</div>
+      <div class="mode-info">
+        <div class="mode-name">色彩数独</div>
+        <div class="mode-desc">用颜色代替数字的趣味数独变体</div>
+      </div>
+      <div class="mode-arrow">▸</div>
+    </div>
+    <div class="mode-card" onclick="showDiff('futoshiki')">
+      <div class="mode-icon">⚖️</div>
+      <div class="mode-info">
+        <div class="mode-name">不等式数独</div>
+        <div class="mode-desc">带大小比较约束的逻辑推理谜题</div>
+      </div>
+      <div class="mode-arrow">▸</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 难度选择 ===== -->
+<div class="screen" id="diff-screen">
+  <div class="diff-title" id="diff-title">选择难度</div>
+  <div class="diff-sub" id="diff-sub"></div>
+  <div class="diff-btns" id="diff-btns"></div>
+  <button class="diff-back" onclick="showScreen('menu')">← 返回</button>
+</div>
+
+<!-- ===== 经典数独 ===== -->
+<div class="screen" id="sudoku-screen">
+  <div class="g-header">
+    <button class="g-back" onclick="showScreen('menu')">← 菜单</button>
+    <div class="g-stat"><div class="g-stat-label">时间</div><div class="g-stat-val time" id="s-time">0:00</div></div>
+    <div class="g-stat"><div class="g-stat-label">错误</div><div class="g-stat-val errors" id="s-errors">0/3</div></div>
+    <div class="g-stat"><div class="g-stat-label">提示</div><div class="g-stat-val hints" id="s-hints">3</div></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="s-progress" style="width:0%"></div></div>
+  <div class="g-tools">
+    <button class="g-tool-btn" onclick="sudokuUndo()">↩ 撤销</button>
+    <button class="g-tool-btn" id="note-toggle" onclick="sudokuToggleNotes()">✏ 笔记</button>
+    <button class="g-tool-btn" onclick="sudokuHint()">💡 提示</button>
+    <button class="g-tool-btn" onclick="sudokuNewGame()">🔄 新局</button>
+  </div>
+  <div class="sudoku-board" id="s-board"></div>
+  <div class="numpad" id="s-numpad"></div>
+</div>
+
+<!-- ===== 牛牛棋 ===== -->
+<div class="screen" id="cow-screen">
+  <div class="g-header">
+    <button class="g-back" onclick="showScreen('menu')">← 菜单</button>
+    <div class="g-stat"><div class="g-stat-label">时间</div><div class="g-stat-val time" id="cow-time">0:00</div></div>
+    <div class="g-stat"><div class="g-stat-label">剩余</div><div class="g-stat-val" id="cow-remaining" style="color:var(--accent)">0</div></div>
+    <button class="g-tool-btn" onclick="showRules('cow')">? 规则</button>
+  </div>
+  <div class="cow-info" id="cow-info"></div>
+  <div class="cow-board" id="cow-board"></div>
+  <div class="g-tools">
+    <button class="g-tool-btn" onclick="cowUndo()">↩ 撤销</button>
+    <button class="g-tool-btn" onclick="cowClear()">🗑 清除</button>
+    <button class="g-tool-btn" onclick="cowHint()">💡 提示</button>
+    <button class="g-tool-btn" onclick="cowCheck()">✓ 检查</button>
+    <button class="g-tool-btn" onclick="cowNewGame()">🔄 新局</button>
+  </div>
+</div>
+
+<!-- ===== 色彩数独 ===== -->
+<div class="screen" id="color-screen">
+  <div class="g-header">
+    <button class="g-back" onclick="showScreen('menu')">← 菜单</button>
+    <div class="g-stat"><div class="g-stat-label">时间</div><div class="g-stat-val time" id="c-time">0:00</div></div>
+    <div class="g-stat"><div class="g-stat-label">错误</div><div class="g-stat-val errors" id="c-errors">0/3</div></div>
+    <div class="g-stat"><div class="g-stat-label">提示</div><div class="g-stat-val hints" id="c-hints">3</div></div>
+    <button class="g-tool-btn" onclick="showRules('color')">? 规则</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="c-progress" style="width:0%"></div></div>
+  <div class="color-board" id="c-board"></div>
+  <div class="color-palette" id="c-palette"></div>
+  <div class="g-tools">
+    <button class="g-tool-btn" onclick="colorUndo()">↩ 撤销</button>
+    <button class="g-tool-btn" onclick="colorHint()">💡 提示</button>
+    <button class="g-tool-btn" onclick="colorNewGame()">🔄 新局</button>
+  </div>
+</div>
+
+<!-- ===== 不等式数独 ===== -->
+<div class="screen" id="futo-screen">
+  <div class="g-header">
+    <button class="g-back" onclick="showScreen('menu')">← 菜单</button>
+    <div class="g-stat"><div class="g-stat-label">时间</div><div class="g-stat-val time" id="f-time">0:00</div></div>
+    <div class="g-stat"><div class="g-stat-label">错误</div><div class="g-stat-val errors" id="f-errors">0/3</div></div>
+    <div class="g-stat"><div class="g-stat-label">提示</div><div class="g-stat-val hints" id="f-hints">3</div></div>
+    <button class="g-tool-btn" onclick="showRules('futoshiki')">? 规则</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="f-progress" style="width:0%"></div></div>
+  <div class="futo-board" id="f-board"></div>
+  <div class="numpad" id="f-numpad"></div>
+  <div class="g-tools">
+    <button class="g-tool-btn" onclick="futoUndo()">↩ 撤销</button>
+    <button class="g-tool-btn" onclick="futoHint()">💡 提示</button>
+    <button class="g-tool-btn" onclick="futoNewGame()">🔄 新局</button>
+  </div>
+</div>
+
+<!-- ===== 胜利弹窗 ===== -->
+<div id="win-overlay">
+  <div class="win-emoji" id="win-emoji">🎉</div>
+  <div class="win-title" id="win-title">完成！</div>
+  <div class="win-stars" id="win-stars">⭐⭐⭐</div>
+  <div class="win-stats" id="win-stats"></div>
+  <div class="win-new" id="win-new">🏆 新纪录！</div>
+  <div class="win-btns">
+    <button class="win-btn primary" id="win-retry">再来一局</button>
+    <button class="win-btn" onclick="closeWin(); showScreen('menu')">返回菜单</button>
+  </div>
+</div>
+
+<!-- ===== 规则弹窗 ===== -->
+<div class="rules-overlay" id="rules-overlay">
+  <div class="rules-box">
+    <div class="rules-title" id="rules-title"></div>
+    <div class="rules-text" id="rules-text"></div>
+    <button class="rules-close" onclick="closeRules()">明白了</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+//  通用工具
+// ==========================================
+let audioCtx = null;
+function sfx(freq,dur,type='sine'){
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0.04,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+}
+function sfxSuccess(){sfx(523,0.1);setTimeout(()=>sfx(659,0.1),100);setTimeout(()=>sfx(784,0.15),200);}
+function sfxError(){sfx(200,0.2,'sawtooth');}
+function sfxPlace(){sfx(880,0.05);}
+function sfxWin(){[523,587,659,698,784,880,988,1047].forEach((f,i)=>setTimeout(()=>sfx(f,0.15),i*80));}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// ===== 加载遮罩 =====
+function showLoading(){document.getElementById('loading-overlay').classList.add('active');}
+function hideLoading(){document.getElementById('loading-overlay').classList.remove('active');}
+
+// ===== 计时器 =====
+let currentTimer=null,timerSeconds=0;
+function startTimer(elId){
+  stopTimer();timerSeconds=0;
+  const el=document.getElementById(elId);if(el)el.textContent='0:00';
+  currentTimer=setInterval(()=>{timerSeconds++;if(el){const m=Math.floor(timerSeconds/60);const s=(timerSeconds%60).toString().padStart(2,'0');el.textContent=`${m}:${s}`;}},1000);
+}
+function stopTimer(){if(currentTimer)clearInterval(currentTimer);currentTimer=null;}
+function formatTime(sec){const m=Math.floor(sec/60);const s=(sec%60).toString().padStart(2,'0');return`${m}:${s}`;}
+
+// ===== 最佳记录 =====
+function getBest(key){try{return JSON.parse(localStorage.getItem('sudoku_best_'+key));}catch(e){return null;}}
+function setBest(key,data){try{localStorage.setItem('sudoku_best_'+key,JSON.stringify(data));}catch(e){}}
+function checkAndSetBest(key,time,errors){
+  const prev=getBest(key);
+  if(!prev||time<prev.time||(time===prev.time&&errors<prev.errors)){setBest(key,{time,errors});return true;}
+  return false;
+}
+
+// ===== 屏幕管理 =====
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);el.classList.add('active');el.classList.add('fade-in');
+  stopTimer();
+}
+
+// ===== 综合星级评分 =====
+function calcStars(time,errors,maxErrors,thresholds){
+  if(errors>=maxErrors)return 0;
+  let s=3;
+  if(time>thresholds.mid)s=2;
+  if(time>thresholds.slow)s=1;
+  if(errors>0)s=Math.max(1,s-1);
+  return s;
+}
+
+// ===== 胜利弹窗 =====
+function showWin(emoji,title,stats,stars,isNewRecord,onRetry){
+  sfxWin();stopTimer();
+  document.getElementById('win-emoji').textContent=emoji;
+  document.getElementById('win-title').textContent=title;
+  const starsEl=document.getElementById('win-stars');starsEl.innerHTML='';
+  for(let i=0;i<3;i++){
+    const span=document.createElement('span');span.className='win-star';
+    if(i<stars){span.textContent='⭐';span.classList.add('earned');span.style.animationDelay=(i*0.2)+'s';}
+    else{span.textContent='☆';span.classList.add('dim');}
+    starsEl.appendChild(span);
+  }
+  document.getElementById('win-stats').innerHTML=stats;
+  document.getElementById('win-new').classList.toggle('show',!!isNewRecord);
+  document.getElementById('win-overlay').classList.add('active');
+  document.getElementById('win-retry').onclick=()=>{closeWin();onRetry();};
+}
+function closeWin(){document.getElementById('win-overlay').classList.remove('active');}
+
+// ===== 规则(首次自动弹出) =====
+const rulesData={
+  cow:{title:'🐮 牛牛棋规则',text:`在棋盘上放置牛，需满足：<br><br><strong>① 每行恰好1只牛</strong><br><strong>② 每列恰好1只牛</strong><br><strong>③ 每种颜色区域恰好1只牛</strong><br><strong>④ 牛与牛不能相邻</strong>（含对角线）<br><br>💡 点击放牛 / 再点移除<br>📌 长按或右键标记排除（✕）`},
+  color:{title:'🎨 色彩数独规则',text:`用颜色填满棋盘，类似经典数独：<br><br><strong>① 每行不重复颜色</strong><br><strong>② 每列不重复颜色</strong><br><strong>③ 每个宫格内不重复颜色</strong><br><br>💡 先选格子，再选色盘颜色<br>📌 点击 ⌫ 擦除`},
+  futoshiki:{title:'⚖️ 不等式数独规则',text:`在棋盘中填入1~N：<br><br><strong>① 每行每列不重复</strong><br><strong>② 满足所有不等式约束</strong><br>▼ = 上方 &gt; 下方，▲ = 上方 &lt; 下方<br>＜ ＞ = 左右大小关系<br><br>💡 选中格子后点数字填入`},
+};
+const _rulesShownKey='sudoku_rules_shown';
+function _getRulesShown(){try{return JSON.parse(localStorage.getItem(_rulesShownKey))||{};}catch(e){return {};}}
+function _setRulesShown(m){const d=_getRulesShown();d[m]=true;try{localStorage.setItem(_rulesShownKey,JSON.stringify(d));}catch(e){}}
+function showRules(mode){const d=rulesData[mode];if(!d)return;document.getElementById('rules-title').textContent=d.title;document.getElementById('rules-text').innerHTML=d.text;document.getElementById('rules-overlay').classList.add('active');}
+function closeRules(){document.getElementById('rules-overlay').classList.remove('active');}
+function showRulesIfFirst(mode){if(!_getRulesShown()[mode]){showRules(mode);_setRulesShown(mode);}}
+
+// ===== 难度选择（含最佳记录显示）=====
+let currentMode='';
+function showDiff(mode){
+  currentMode=mode;
+  const titles={sudoku:'🔢 经典数独',cow:'🐮 牛牛棋',color:'🎨 色彩数独',futoshiki:'⚖️ 不等式数独'};
+  const subs={sudoku:'选择难度开始挑战',cow:'选择棋盘大小',color:'选择难度',futoshiki:'选择棋盘大小'};
+  document.getElementById('diff-title').textContent=titles[mode]||'选择难度';
+  document.getElementById('diff-sub').textContent=subs[mode]||'';
+  const btns=document.getElementById('diff-btns');
+  const configs={
+    sudoku:[
+      {label:'🌱 简单',desc:'提示较多，适合入门',bestKey:'sudoku_easy',fn:()=>startSudoku('easy')},
+      {label:'🌿 中等',desc:'需要一些推理技巧',bestKey:'sudoku_medium',fn:()=>startSudoku('medium')},
+      {label:'🌳 困难',desc:'高级技巧，烧脑挑战',bestKey:'sudoku_hard',fn:()=>startSudoku('hard')},
+    ],
+    cow:[
+      {label:'🌱 5×5',desc:'5种颜色，5只牛',bestKey:'cow_5',fn:()=>startCow(5)},
+      {label:'🌿 6×6',desc:'6种颜色，6只牛',bestKey:'cow_6',fn:()=>startCow(6)},
+      {label:'🌳 7×7',desc:'7种颜色，7只牛',bestKey:'cow_7',fn:()=>startCow(7)},
+    ],
+    color:[
+      {label:'🌱 4×4',desc:'4色，2×2宫格',bestKey:'color_4',fn:()=>startColor(4)},
+      {label:'🌿 6×6',desc:'6色，2×3宫格',bestKey:'color_6',fn:()=>startColor(6)},
+      {label:'🌳 9×9',desc:'9色，3×3宫格',bestKey:'color_9',fn:()=>startColor(9)},
+    ],
+    futoshiki:[
+      {label:'🌱 4×4',desc:'填入1-4',bestKey:'futo_4',fn:()=>startFuto(4)},
+      {label:'🌿 5×5',desc:'填入1-5',bestKey:'futo_5',fn:()=>startFuto(5)},
+      {label:'🌳 6×6',desc:'填入1-6',bestKey:'futo_6',fn:()=>startFuto(6)},
+    ],
+  };
+  btns.innerHTML='';
+  (configs[mode]||[]).forEach(c=>{
+    const b=document.createElement('button');b.className='diff-btn';
+    let bestHtml='';const best=getBest(c.bestKey);
+    if(best)bestHtml=`<div class="best-record">🏆 最佳: ${formatTime(best.time)}${best.errors!==undefined?' · '+best.errors+'错':''}</div>`;
+    b.innerHTML=`${c.label} <span>${c.desc}</span>${bestHtml}`;
+    b.onclick=c.fn;btns.appendChild(b);
+  });
+  showScreen('diff-screen');
+}
+
+// ==========================================
+//  经典数独
+// ==========================================
+const Sudoku = (() => {
+  let board=[],solution=[],given=[],notes=[];
+  let selected=null,errors=0,maxErrors=3,hintsLeft=3;
+  let noteMode=false,history=[],totalBlanks=0;
+
+  function generate(difficulty){
+    const sol=Array.from({length:81},()=>0);fillBoard(sol);solution=[...sol];
+    const remove={easy:36,medium:46,hard:54}[difficulty]||46;
+    board=[...sol];given=Array.from({length:81},()=>true);notes=Array.from({length:81},()=>new Set());
+    const indices=shuffle([...Array(81).keys()]);let removed=0;
+    for(const idx of indices){if(removed>=remove)break;board[idx]=0;given[idx]=false;removed++;}
+    totalBlanks=removed;selected=null;errors=0;hintsLeft=3;noteMode=false;history=[];
+  }
+
+  function fillBoard(b){
+    const empty=b.indexOf(0);if(empty===-1)return true;
+    const nums=shuffle([1,2,3,4,5,6,7,8,9]);
+    for(const n of nums){if(isValid(b,empty,n)){b[empty]=n;if(fillBoard(b))return true;b[empty]=0;}}return false;
+  }
+  function isValid(b,idx,num){
+    const r=Math.floor(idx/9),c=idx%9;
+    for(let i=0;i<9;i++){if(b[r*9+i]===num)return false;if(b[i*9+c]===num)return false;}
+    const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+    for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)if(b[(br+dr)*9+(bc+dc)]===num)return false;
+    return true;
+  }
+  function getProgress(){
+    if(!totalBlanks)return 100;let f=0;
+    for(let i=0;i<81;i++)if(!given[i]&&board[i]&&board[i]===solution[i])f++;
+    return Math.round(f/totalBlanks*100);
+  }
+  function render(){
+    const boardEl=document.getElementById('s-board');boardEl.innerHTML='';
+    for(let i=0;i<81;i++){
+      const r=Math.floor(i/9),c=i%9;
+      const cell=document.createElement('div');cell.className='s-cell';
+      if(given[i])cell.classList.add('given');else if(board[i])cell.classList.add('user');
+      if(c%3===2&&c<8)cell.classList.add('box-right');
+      if(r%3===2&&r<8)cell.classList.add('box-bottom');
+      if(i===selected)cell.classList.add('selected');
+      if(selected!==null){
+        const sr=Math.floor(selected/9),sc=selected%9;
+        if(r===sr||c===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(c/3)===Math.floor(sc/3)))cell.classList.add('highlighted');
+        if(board[i]&&board[i]===board[selected]&&i!==selected)cell.classList.add('same-num');
+      }
+      if(board[i]&&!given[i]&&board[i]!==solution[i])cell.classList.add('error');
+      if(board[i]){cell.textContent=board[i];}
+      else if(notes[i]&&notes[i].size>0){
+        const nd=document.createElement('div');nd.className='notes';
+        for(let n=1;n<=9;n++){const s=document.createElement('span');s.textContent=notes[i].has(n)?n:'';nd.appendChild(s);}
+        cell.appendChild(nd);
+      }
+      cell.onclick=()=>{selected=i;sfxPlace();render();};
+      boardEl.appendChild(cell);
+    }
+    updateNumpad();
+    document.getElementById('s-errors').textContent=`${errors}/${maxErrors}`;
+    document.getElementById('s-hints').textContent=hintsLeft;
+    document.getElementById('note-toggle').classList.toggle('active',noteMode);
+    document.getElementById('s-progress').style.width=getProgress()+'%';
+  }
+  function placeNumber(num){
+    if(selected===null||given[selected])return;
+    if(noteMode){
+      if(!notes[selected])notes[selected]=new Set();
+      if(notes[selected].has(num))notes[selected].delete(num);else notes[selected].add(num);
+      sfxPlace();render();return;
+    }
+    history.push({idx:selected,prev:board[selected],prevNotes:notes[selected]?new Set(notes[selected]):new Set()});
+    board[selected]=num;notes[selected]=new Set();
+    if(num!==solution[selected]){
+      errors++;sfxError();
+      if(errors>=maxErrors){render();setTimeout(()=>showWin('😔','游戏结束',`<div class="win-stat">错误达上限</div><div class="win-stat">用时 <strong>${formatTime(timerSeconds)}</strong></div>`,0,false,()=>startSudoku(currentDifficulty)));return;}
+    }else{
+      sfxSuccess();
+      const r=Math.floor(selected/9),c=selected%9,br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+      for(let i=0;i<9;i++){notes[r*9+i]?.delete(num);notes[i*9+c]?.delete(num);}
+      for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++)notes[(br+dr)*9+(bc+dc)]?.delete(num);
+    }
+    render();checkWin();
+  }
+  function erase(){
+    if(selected===null||given[selected])return;
+    history.push({idx:selected,prev:board[selected],prevNotes:notes[selected]?new Set(notes[selected]):new Set()});
+    board[selected]=0;notes[selected]=new Set();render();
+  }
+  function undo(){if(!history.length)return;const h=history.pop();board[h.idx]=h.prev;notes[h.idx]=h.prevNotes;render();}
+  function toggleNotes(){noteMode=!noteMode;render();}
+  function hint(){
+    if(hintsLeft<=0)return;
+    const empties=[];for(let i=0;i<81;i++)if(!board[i])empties.push(i);
+    if(!empties.length)return;
+    const idx=empties[Math.floor(Math.random()*empties.length)];
+    board[idx]=solution[idx];given[idx]=true;hintsLeft--;selected=idx;sfxSuccess();render();
+    document.getElementById('s-board').children[idx].classList.add('success-flash');checkWin();
+  }
+  function updateNumpad(){
+    const numpad=document.getElementById('s-numpad');numpad.innerHTML='';
+    for(let n=1;n<=9;n++){
+      const btn=document.createElement('button');btn.className='numpad-btn';btn.textContent=n;
+      const count=board.filter(v=>v===n).length;
+      if(count>=9)btn.classList.add('filled');
+      else{const badge=document.createElement('span');badge.className='count-badge';badge.textContent=9-count;btn.appendChild(badge);}
+      btn.onclick=()=>placeNumber(n);numpad.appendChild(btn);
+    }
+    const eb=document.createElement('button');eb.className='numpad-btn erase';eb.textContent='⌫ 擦除';eb.onclick=erase;numpad.appendChild(eb);
+  }
+  function checkWin(){
+    for(let i=0;i<81;i++)if(board[i]!==solution[i])return;
+    const time=timerSeconds;
+    const stars=calcStars(time,errors,maxErrors,{mid:300,slow:600});
+    const isNew=checkAndSetBest('sudoku_'+currentDifficulty,time,errors);
+    setTimeout(()=>showWin('🎉','数独完成！',`<div class="win-stat">用时 <strong>${formatTime(time)}</strong></div><div class="win-stat">错误 <strong>${errors}</strong> 次</div>`,stars,isNew,()=>startSudoku(currentDifficulty)),300);
+  }
+  return{generate,render,placeNumber,erase,undo,toggleNotes,hint};
+})();
+
+let currentDifficulty='easy';
+function startSudoku(diff){
+  currentDifficulty=diff;showLoading();
+  setTimeout(()=>{Sudoku.generate(diff);hideLoading();showScreen('sudoku-screen');Sudoku.render();startTimer('s-time');},50);
+}
+function sudokuUndo(){Sudoku.undo();}
+function sudokuToggleNotes(){Sudoku.toggleNotes();}
+function sudokuHint(){Sudoku.hint();}
+function sudokuNewGame(){startSudoku(currentDifficulty);}
+document.addEventListener('keydown',(e)=>{
+  if(!document.getElementById('sudoku-screen').classList.contains('active'))return;
+  const n=parseInt(e.key);if(n>=1&&n<=9)Sudoku.placeNumber(n);
+  if(e.key==='Backspace'||e.key==='Delete')Sudoku.erase();
+  if(e.key==='z'&&e.ctrlKey)Sudoku.undo();
+});
+
+// ==========================================
+//  牛牛棋 (Queens/Cow placement puzzle)
+// ==========================================
+const CowGame = (() => {
+  let size=0,colorMap=[],solution=[],playerBoard=[],history=[];
+  const COLORS=['#FFCDD2','#BBDEFB','#FFE0B2','#C8E6C9','#E1BEE7','#F8BBD0','#B2DFDB','#FFF9C4','#D1C4E9'];
+  const CDARK=['#E57373','#64B5F6','#FFB74D','#81C784','#BA68C8','#F06292','#4DB6AC','#FFF176','#9575CD'];
+
+  function generate(n){
+    size=n;solution=Array(n).fill(-1);colorMap=Array.from({length:n},()=>Array(n).fill(0));
+    let found=false;
+    for(let retry=0;retry<100;retry++){solution=Array(n).fill(-1);if(placeQueens(0)){found=true;break;}}
+    if(!found)placeQueensSimple();
+    generateColorRegions();
+    playerBoard=Array.from({length:n},()=>Array(n).fill(0));history=[];
+  }
+  function placeQueens(row){
+    if(row===size)return true;
+    const cols=shuffle([...Array(size).keys()]);
+    for(const col of cols){if(canPlace(row,col)){solution[row]=col;if(placeQueens(row+1))return true;solution[row]=-1;}}
+    return false;
+  }
+  function placeQueensSimple(){const cols=shuffle([...Array(size).keys()]);for(let r=0;r<size;r++)solution[r]=cols[r];}
+  function canPlace(row,col){
+    for(let r=0;r<row;r++){if(solution[r]===col)return false;if(Math.abs(solution[r]-col)<=1&&Math.abs(r-row)<=1)return false;}
+    return true;
+  }
+  function generateColorRegions(){
+    // BFS从牛位置扩展，保证连通
+    const assigned=Array.from({length:size},()=>Array(size).fill(-1));
+    const queues=[];
+    for(let r=0;r<size;r++){assigned[r][solution[r]]=r;queues.push([[r,solution[r]]]);}
+    const areas=Array(size).fill(1);
+    const target=Math.ceil(size*size/size);
+    let remaining=size*size-size;
+    for(let round=0;round<size*size*2&&remaining>0;round++){
+      let any=false;
+      for(let color=0;color<size;color++){
+        if(areas[color]>=target+1||!queues[color].length)continue;
+        const nq=[];let expanded=false;
+        for(const[r,c]of queues[color]){
+          const dirs=shuffle([[-1,0],[1,0],[0,-1],[0,1]]);
+          for(const[dr,dc]of dirs){
+            const nr=r+dr,nc=c+dc;
+            if(nr>=0&&nr<size&&nc>=0&&nc<size&&assigned[nr][nc]===-1){
+              assigned[nr][nc]=color;areas[color]++;remaining--;nq.push([nr,nc]);expanded=true;any=true;
+              if(areas[color]>=target+1)break;
+            }
+          }
+          if(areas[color]>=target+1)break;
+          nq.push([r,c]);
+        }
+        queues[color]=nq.filter(([r,c])=>[[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc])=>{const nr=r+dr,nc=c+dc;return nr>=0&&nr<size&&nc>=0&&nc<size&&assigned[nr][nc]===-1;}));
+      }
+      if(!any)break;
+    }
+    // 兜底
+    for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+      if(assigned[r][c]===-1){
+        for(let d=1;d<size*2;d++){let f=false;for(let dr=-d;dr<=d&&!f;dr++)for(let dc=-d;dc<=d&&!f;dc++){
+          if(Math.abs(dr)+Math.abs(dc)!==d)continue;
+          const nr=r+dr,nc=c+dc;
+          if(nr>=0&&nr<size&&nc>=0&&nc<size&&assigned[nr][nc]!==-1){assigned[r][c]=assigned[nr][nc];f=true;}
+        }if(f)break;}
+      }
+    }
+    colorMap=assigned;
+  }
+  function render(){
+    const boardEl=document.getElementById('cow-board');
+    boardEl.style.gridTemplateColumns=`repeat(${size}, var(--cell-size))`;boardEl.innerHTML='';
+    for(let r=0;r<size;r++){for(let c=0;c<size;c++){
+      const cell=document.createElement('div');cell.className='cow-cell';
+      const ci=colorMap[r][c];cell.style.background=COLORS[ci%COLORS.length];
+      // 区域边框
+      if(r===0||colorMap[r-1][c]!==ci)cell.classList.add('region-top');
+      if(r===size-1||(colorMap[r+1]&&colorMap[r+1][c]!==ci))cell.classList.add('region-bottom');
+      if(c===0||colorMap[r][c-1]!==ci)cell.classList.add('region-left');
+      if(c===size-1||colorMap[r][c+1]!==ci)cell.classList.add('region-right');
+      if(playerBoard[r][c]===1){cell.textContent='🐮';cell.classList.add('has-cow');}
+      else if(playerBoard[r][c]===2)cell.classList.add('has-x');
+      cell.onclick=(e)=>{e.preventDefault();toggleCow(r,c);};
+      cell.oncontextmenu=(e)=>{e.preventDefault();toggleX(r,c);};
+      let ht;
+      cell.ontouchstart=(e)=>{ht=setTimeout(()=>{e.preventDefault();toggleX(r,c);ht=-1;},400);};
+      cell.ontouchend=(e)=>{if(ht===-1){e.preventDefault();return;}clearTimeout(ht);};
+      boardEl.appendChild(cell);
+    }}
+    let placed=0;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(playerBoard[r][c]===1)placed++;
+    document.getElementById('cow-remaining').textContent=size-placed;
+    const info=document.getElementById('cow-info');let html='';
+    for(let i=0;i<size;i++){
+      let has=false;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(colorMap[r][c]===i&&playerBoard[r][c]===1)has=true;
+      html+=`<div class="cow-info-item${has?' done':''}"><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${COLORS[i%COLORS.length]};border:2px solid ${CDARK[i%CDARK.length]}"></span>${has?'🐮':'—'}</div>`;
+    }
+    info.innerHTML=html;
+  }
+  function toggleCow(r,c){history.push(JSON.parse(JSON.stringify(playerBoard)));if(playerBoard[r][c]===1){playerBoard[r][c]=0;}else{playerBoard[r][c]=1;sfxPlace();autoExclude(r,c);}render();checkCowWin();}
+  function autoExclude(r,c){
+    // 放牛后自动标记周围8格为X
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(!dr&&!dc)continue;const nr=r+dr,nc=c+dc;
+      if(nr>=0&&nr<size&&nc>=0&&nc<size&&playerBoard[nr][nc]===0)playerBoard[nr][nc]=2;
+    }
+  }
+  function toggleX(r,c){history.push(JSON.parse(JSON.stringify(playerBoard)));if(playerBoard[r][c]===2)playerBoard[r][c]=0;else if(playerBoard[r][c]===0)playerBoard[r][c]=2;render();}
+  function undo(){if(!history.length)return;playerBoard=history.pop();render();}
+  function clear(){history.push(JSON.parse(JSON.stringify(playerBoard)));playerBoard=Array.from({length:size},()=>Array(size).fill(0));render();}
+  function hint(){
+    for(let r=0;r<size;r++){
+      if(playerBoard[r][solution[r]]===1)continue;
+      let rowHas=false;for(let c=0;c<size;c++)if(playerBoard[r][c]===1)rowHas=true;
+      if(rowHas)continue;
+      history.push(JSON.parse(JSON.stringify(playerBoard)));
+      playerBoard[r][solution[r]]=1;sfxSuccess();render();
+      const cells=document.querySelectorAll('.cow-cell');
+      const idx=r*size+solution[r];if(cells[idx])cells[idx].classList.add('hint-cell');
+      setTimeout(()=>{if(cells[idx])cells[idx].classList.remove('hint-cell');},1500);
+      checkCowWin();return;
+    }
+  }
+  function check(){
+    const cells=document.querySelectorAll('.cow-cell');let hasErr=false;
+    for(let r=0;r<size;r++){let cnt=0;for(let c=0;c<size;c++)if(playerBoard[r][c]===1)cnt++;
+      if(cnt>1){hasErr=true;for(let c=0;c<size;c++)if(playerBoard[r][c]===1)cells[r*size+c].classList.add('error-cell');}}
+    for(let c=0;c<size;c++){let cnt=0;for(let r=0;r<size;r++)if(playerBoard[r][c]===1)cnt++;
+      if(cnt>1){hasErr=true;for(let r=0;r<size;r++)if(playerBoard[r][c]===1)cells[r*size+c].classList.add('error-cell');}}
+    for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+      if(playerBoard[r][c]!==1)continue;
+      for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;
+        const nr=r+dr,nc=c+dc;
+        if(nr>=0&&nr<size&&nc>=0&&nc<size&&playerBoard[nr][nc]===1){hasErr=true;cells[r*size+c].classList.add('error-cell');cells[nr*size+nc].classList.add('error-cell');}
+      }
+    }
+    if(hasErr)sfxError();else sfxSuccess();
+    setTimeout(()=>document.querySelectorAll('.error-cell').forEach(c=>c.classList.remove('error-cell')),1000);
+  }
+  function checkCowWin(){
+    let placed=0;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(playerBoard[r][c]===1)placed++;
+    if(placed!==size)return;
+    for(let i=0;i<size;i++){let rc=0,cc=0;for(let j=0;j<size;j++){if(playerBoard[i][j]===1)rc++;if(playerBoard[j][i]===1)cc++;}if(rc!==1||cc!==1)return;}
+    for(let color=0;color<size;color++){let cnt=0;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(colorMap[r][c]===color&&playerBoard[r][c]===1)cnt++;if(cnt!==1)return;}
+    for(let r=0;r<size;r++)for(let c=0;c<size;c++){if(playerBoard[r][c]!==1)continue;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const nr=r+dr,nc=c+dc;if(nr>=0&&nr<size&&nc>=0&&nc<size&&playerBoard[nr][nc]===1)return;}}
+    const time=timerSeconds;const stars=time<60?3:time<180?2:1;
+    const isNew=checkAndSetBest('cow_'+size,time,0);
+    setTimeout(()=>showWin('🐮','牛牛棋完成！',`<div class="win-stat">棋盘 <strong>${size}×${size}</strong></div><div class="win-stat">用时 <strong>${formatTime(time)}</strong></div>`,stars,isNew,()=>startCow(size)),300);
+  }
+  return{generate,render,undo,clear,hint,check,get size(){return size;}};
+})();
+
+function startCow(n){showLoading();setTimeout(()=>{CowGame.generate(n);hideLoading();showScreen('cow-screen');CowGame.render();startTimer('cow-time');showRulesIfFirst('cow');},50);}
+function cowUndo(){CowGame.undo();}
+function cowClear(){CowGame.clear();}
+function cowHint(){CowGame.hint();}
+function cowCheck(){CowGame.check();}
+function cowNewGame(){startCow(CowGame.size||5);}
+
+// ==========================================
+//  色彩数独
+// ==========================================
+const ColorSudoku = (() => {
+  let size=9,boxW=3,boxH=3;
+  let board=[],solution=[],given=[];
+  let selected=null,errors=0,maxErrors=3,hintsLeft=3;
+  let history=[],selectedColor=0,totalBlanks=0;
+  const PALETTE=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#e91e63','#00bcd4'];
+
+  function generate(n){
+    size=n;
+    if(n===4){boxW=2;boxH=2;}else if(n===6){boxW=3;boxH=2;}else{boxW=3;boxH=3;}
+    const total=size*size;const sol=Array(total).fill(0);fillColorBoard(sol);solution=[...sol];
+    const remove={4:8,6:18,9:45}[size]||30;
+    board=[...sol];given=Array(total).fill(true);
+    const indices=shuffle([...Array(total).keys()]);let removed=0;
+    for(const idx of indices){if(removed>=remove)break;board[idx]=0;given[idx]=false;removed++;}
+    totalBlanks=removed;selected=null;errors=0;hintsLeft=3;history=[];selectedColor=0;
+  }
+  function fillColorBoard(b){
+    const empty=b.indexOf(0);if(empty===-1)return true;
+    const nums=shuffle([...Array(size).keys()].map(i=>i+1));
+    for(const n of nums){const r=Math.floor(empty/size),c=empty%size;if(isValidC(b,r,c,n)){b[empty]=n;if(fillColorBoard(b))return true;b[empty]=0;}}return false;
+  }
+  function isValidC(b,row,col,num){
+    for(let i=0;i<size;i++){if(b[row*size+i]===num)return false;if(b[i*size+col]===num)return false;}
+    const br=Math.floor(row/boxH)*boxH,bc=Math.floor(col/boxW)*boxW;
+    for(let dr=0;dr<boxH;dr++)for(let dc=0;dc<boxW;dc++)if(b[(br+dr)*size+(bc+dc)]===num)return false;
+    return true;
+  }
+  function getProgress(){
+    if(!totalBlanks)return 100;let f=0;
+    for(let i=0;i<size*size;i++)if(!given[i]&&board[i]&&board[i]===solution[i])f++;
+    return Math.round(f/totalBlanks*100);
+  }
+  function render(){
+    const boardEl=document.getElementById('c-board');
+    boardEl.style.gridTemplateColumns=`repeat(${size}, var(--cell-size))`;boardEl.innerHTML='';
+    const total=size*size;
+    for(let i=0;i<total;i++){
+      const r=Math.floor(i/size),c=i%size;
+      const cell=document.createElement('div');cell.className='c-cell';
+      if(given[i])cell.classList.add('given');
+      if(i===selected)cell.classList.add('selected');
+      if(c%boxW===boxW-1&&c<size-1)cell.classList.add('box-right');
+      if(r%boxH===boxH-1&&r<size-1)cell.classList.add('box-bottom');
+      if(selected!==null){
+        const sr=Math.floor(selected/size),sc=selected%size;
+        if(r===sr||c===sc||(Math.floor(r/boxH)===Math.floor(sr/boxH)&&Math.floor(c/boxW)===Math.floor(sc/boxW)))cell.classList.add('highlighted');
+      }
+      if(board[i]){
+        const dot=document.createElement('div');dot.className='color-dot';
+        dot.style.background=PALETTE[(board[i]-1)%PALETTE.length];
+        if(!given[i]&&board[i]!==solution[i]){cell.classList.add('error');dot.style.boxShadow='inset 0 0 0 3px var(--error)';}
+        cell.appendChild(dot);
+      }
+      cell.onclick=()=>{selected=i;sfxPlace();if(selectedColor>0&&!given[i])placeColor(selectedColor);else render();};
+      boardEl.appendChild(cell);
+    }
+    // 调色板
+    const palette=document.getElementById('c-palette');palette.innerHTML='';
+    for(let n=1;n<=size;n++){
+      const btn=document.createElement('div');btn.className='palette-btn';
+      btn.style.background=PALETTE[(n-1)%PALETTE.length];
+      const count=board.filter(v=>v===n).length;if(count>=size)btn.classList.add('filled');
+      if(n===selectedColor)btn.classList.add('active');
+      btn.onclick=()=>{selectedColor=n;if(selected!==null&&!given[selected])placeColor(n);else render();};
+      palette.appendChild(btn);
+    }
+    const eb=document.createElement('div');eb.className='palette-btn erase-btn';
+    if(!selectedColor)eb.classList.add('active');
+    eb.onclick=()=>{selectedColor=0;eraseColor();};
+    palette.appendChild(eb);
+    document.getElementById('c-errors').textContent=`${errors}/${maxErrors}`;
+    document.getElementById('c-hints').textContent=hintsLeft;
+    document.getElementById('c-progress').style.width=getProgress()+'%';
+  }
+  function placeColor(num){
+    if(selected===null||given[selected])return;
+    history.push({idx:selected,prev:board[selected]});board[selected]=num;
+    if(num!==solution[selected]){errors++;sfxError();if(errors>=maxErrors){render();setTimeout(()=>showWin('😔','游戏结束',`<div class="win-stat">错误达上限</div>`,0,false,()=>startColor(size)));return;}}
+    else sfxSuccess();
+    render();checkColorWin();
+  }
+  function eraseColor(){if(selected===null||given[selected])return;history.push({idx:selected,prev:board[selected]});board[selected]=0;render();}
+  function undo(){if(!history.length)return;const h=history.pop();board[h.idx]=h.prev;render();}
+  function hint(){
+    if(hintsLeft<=0)return;const empties=[];
+    for(let i=0;i<size*size;i++)if(!board[i])empties.push(i);
+    if(!empties.length)return;
+    const idx=empties[Math.floor(Math.random()*empties.length)];
+    board[idx]=solution[idx];given[idx]=true;hintsLeft--;selected=idx;sfxSuccess();render();checkColorWin();
+  }
+  function checkColorWin(){
+    for(let i=0;i<size*size;i++)if(board[i]!==solution[i])return;
+    const time=timerSeconds;
+    const stars=calcStars(time,errors,maxErrors,{mid:180,slow:420});
+    const isNew=checkAndSetBest('color_'+size,time,errors);
+    setTimeout(()=>showWin('🎨','色彩数独完成！',`<div class="win-stat">棋盘 <strong>${size}×${size}</strong></div><div class="win-stat">用时 <strong>${formatTime(time)}</strong></div><div class="win-stat">错误 <strong>${errors}</strong> 次</div>`,stars,isNew,()=>startColor(size)),300);
+  }
+  return{generate,render,undo,hint,get size(){return size;}};
+})();
+
+function startColor(n){showLoading();setTimeout(()=>{ColorSudoku.generate(n);hideLoading();showScreen('color-screen');ColorSudoku.render();startTimer('c-time');showRulesIfFirst('color');},50);}
+function colorUndo(){ColorSudoku.undo();}
+function colorHint(){ColorSudoku.hint();}
+function colorNewGame(){startColor(ColorSudoku.size);}
+
+// ==========================================
+//  不等式数独 (Futoshiki)
+// ==========================================
+const Futoshiki = (() => {
+  let size=5;let board=[],solution=[],given=[];
+  let hIneq=[],vIneq=[];
+  let selected=null,errors=0,maxErrors=3,hintsLeft=3;
+  let history=[],totalBlanks=0;
+
+  function generate(n){
+    size=n;const total=n*n;const sol=Array(total).fill(0);fillFuto(sol);solution=[...sol];
+    hIneq=[];vIneq=[];
+    for(let r=0;r<n;r++)for(let c=0;c<n-1;c++){const l=sol[r*n+c],ri=sol[r*n+c+1];hIneq.push(Math.random()<0.45?(l<ri?'lt':'gt'):'');}
+    for(let r=0;r<n-1;r++)for(let c=0;c<n;c++){const t=sol[r*n+c],b=sol[(r+1)*n+c];vIneq.push(Math.random()<0.45?(t<b?'lt':'gt'):'');}
+    board=[...sol];given=Array(total).fill(true);
+    const remove={4:10,5:16,6:24}[n]||16;
+    const indices=shuffle([...Array(total).keys()]);let removed=0;
+    for(const idx of indices){if(removed>=remove)break;board[idx]=0;given[idx]=false;removed++;}
+    totalBlanks=removed;selected=null;errors=0;hintsLeft=3;history=[];
+  }
+  function fillFuto(b){
+    const empty=b.indexOf(0);if(empty===-1)return true;
+    const nums=shuffle([...Array(size).keys()].map(i=>i+1));
+    for(const n of nums){if(isValidF(b,empty,n)){b[empty]=n;if(fillFuto(b))return true;b[empty]=0;}}return false;
+  }
+  function isValidF(b,idx,num){
+    const r=Math.floor(idx/size),c=idx%size;
+    for(let i=0;i<size;i++){if(b[r*size+i]===num)return false;if(b[i*size+c]===num)return false;}
+    return true;
+  }
+  function getProgress(){
+    if(!totalBlanks)return 100;let f=0;
+    for(let i=0;i<size*size;i++)if(!given[i]&&board[i]&&board[i]===solution[i])f++;
+    return Math.round(f/totalBlanks*100);
+  }
+  function render(){
+    const boardEl=document.getElementById('f-board');
+    const cols=size*2-1;boardEl.style.gridTemplateColumns=`repeat(${cols}, auto)`;boardEl.innerHTML='';
+    for(let r=0;r<size;r++){
+      for(let c=0;c<size;c++){
+        const i=r*size+c;const cell=document.createElement('div');cell.className='f-cell';
+        if(given[i])cell.classList.add('given');else if(board[i])cell.classList.add('user');
+        if(i===selected)cell.classList.add('selected');
+        if(selected!==null){const sr=Math.floor(selected/size),sc=selected%size;if(r===sr||c===sc)cell.classList.add('highlighted');}
+        if(board[i]&&!given[i]&&board[i]!==solution[i])cell.classList.add('error');
+        cell.textContent=board[i]||'';
+        cell.onclick=()=>{selected=i;sfxPlace();render();};boardEl.appendChild(cell);
+        if(c<size-1){
+          const ineq=document.createElement('div');ineq.className='f-ineq horiz';
+          const hi=r*(size-1)+c;
+          if(hIneq[hi]==='lt')ineq.textContent='＜';else if(hIneq[hi]==='gt')ineq.textContent='＞';else ineq.textContent='';
+          boardEl.appendChild(ineq);
+        }
+      }
+      if(r<size-1){
+        for(let c=0;c<size;c++){
+          const ineq=document.createElement('div');ineq.className='f-ineq vert';
+          const vi=r*size+c;
+          if(vIneq[vi]==='lt')ineq.textContent='▼';else if(vIneq[vi]==='gt')ineq.textContent='▲';else ineq.textContent='';
+          boardEl.appendChild(ineq);
+          if(c<size-1){const sp=document.createElement('div');sp.className='f-spacer';boardEl.appendChild(sp);}
+        }
+      }
+    }
+    const numpad=document.getElementById('f-numpad');numpad.innerHTML='';
+    for(let n=1;n<=size;n++){
+      const btn=document.createElement('button');btn.className='numpad-btn';btn.textContent=n;
+      btn.onclick=()=>placeNum(n);numpad.appendChild(btn);
+    }
+    const eb=document.createElement('button');eb.className='numpad-btn erase';eb.textContent='⌫ 擦除';eb.onclick=erase;numpad.appendChild(eb);
+    document.getElementById('f-errors').textContent=`${errors}/${maxErrors}`;
+    document.getElementById('f-hints').textContent=hintsLeft;
+    document.getElementById('f-progress').style.width=getProgress()+'%';
+  }
+  function placeNum(num){
+    if(selected===null||given[selected])return;
+    history.push({idx:selected,prev:board[selected]});board[selected]=num;
+    if(num!==solution[selected]){errors++;sfxError();if(errors>=maxErrors){render();setTimeout(()=>showWin('😔','游戏结束',`<div class="win-stat">错误达上限</div>`,0,false,()=>startFuto(size)));return;}}
+    else sfxSuccess();
+    render();checkFutoWin();
+  }
+  function erase(){if(selected===null||given[selected])return;history.push({idx:selected,prev:board[selected]});board[selected]=0;render();}
+  function undo(){if(!history.length)return;const h=history.pop();board[h.idx]=h.prev;render();}
+  function hint(){
+    if(hintsLeft<=0)return;const empties=[];
+    for(let i=0;i<size*size;i++)if(!board[i])empties.push(i);
+    if(!empties.length)return;
+    const idx=empties[Math.floor(Math.random()*empties.length)];
+    board[idx]=solution[idx];given[idx]=true;hintsLeft--;selected=idx;sfxSuccess();render();checkFutoWin();
+  }
+  function checkFutoWin(){
+    for(let i=0;i<size*size;i++)if(board[i]!==solution[i])return;
+    const time=timerSeconds;
+    const stars=calcStars(time,errors,maxErrors,{mid:180,slow:420});
+    const isNew=checkAndSetBest('futo_'+size,time,errors);
+    setTimeout(()=>showWin('⚖️','不等式数独完成！',`<div class="win-stat">棋盘 <strong>${size}×${size}</strong></div><div class="win-stat">用时 <strong>${formatTime(time)}</strong></div><div class="win-stat">错误 <strong>${errors}</strong> 次</div>`,stars,isNew,()=>startFuto(size)),300);
+  }
+  return{generate,render,undo,erase,hint,placeNum,get size(){return size;}};
+})();
+
+function startFuto(n){showLoading();setTimeout(()=>{Futoshiki.generate(n);hideLoading();showScreen('futo-screen');Futoshiki.render();startTimer('f-time');showRulesIfFirst('futoshiki');},50);}
+function futoUndo(){Futoshiki.undo();}
+function futoErase(){Futoshiki.erase();}
+function futoHint(){Futoshiki.hint();}
+function futoNewGame(){startFuto(Futoshiki.size);}
+
+// 键盘支持
+document.addEventListener('keydown',(e)=>{
+  if(!document.getElementById('futo-screen').classList.contains('active'))return;
+  const n=parseInt(e.key);if(n>=1&&n<=Futoshiki.size)Futoshiki.placeNum(n);
+  if(e.key==='Backspace'||e.key==='Delete')Futoshiki.erase();
+});
+
+// 初始化
+showScreen('menu');
+
+// 页面可见性：切tab自动暂停计时
+let _timerElId=null;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&currentTimer){_timerElId=currentTimer;stopTimer();}
+  else if(!document.hidden&&_timerElId){
+    // 恢复计时（不重置秒数）
+    const screens=['sudoku-screen','cow-screen','color-screen','futo-screen'];
+    const elIds=['s-time','cow-time','c-time','f-time'];
+    for(let i=0;i<screens.length;i++){
+      if(document.getElementById(screens[i]).classList.contains('active')){
+        const el=document.getElementById(elIds[i]);
+        currentTimer=setInterval(()=>{timerSeconds++;if(el){const m=Math.floor(timerSeconds/60);const s=(timerSeconds%60).toString().padStart(2,'0');el.textContent=`${m}:${s}`;}},1000);
+        break;
+      }
+    }
+    _timerElId=null;
+  }
+});
+</script>
+</body>
+</html>
