@@ -256,36 +256,60 @@
     .cow-board {
       display: grid;
       gap: 0;
-      margin-bottom: 12px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-      border-radius: 8px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 28px rgba(0,0,0,0.10);
+      border-radius: 14px;
       overflow: hidden;
       border: 3px solid var(--text);
+      --cow-cell: 50px;
     }
     .cow-cell {
-      width: var(--cell-size); height: var(--cell-size);
+      width: var(--cow-cell); height: var(--cow-cell);
       display: flex; align-items: center; justify-content: center;
-      font-size: 22px;
-      cursor: pointer; transition: all 0.2s;
+      font-size: 26px;
+      cursor: pointer; transition: all 0.2s ease;
       position: relative;
       user-select: none;
-      border: 1px solid rgba(0,0,0,0.08);
+      border: 1px solid rgba(0,0,0,0.06);
     }
-    .cow-cell:hover { filter: brightness(0.93); }
-    .cow-cell.has-cow { font-size: 24px; }
+    .cow-cell:hover { filter: brightness(0.92); transform: scale(1.04); z-index: 2; }
+    .cow-cell.has-cow { font-size: 28px; animation: cowPop 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes cowPop { 0%{transform:scale(0.3) rotate(-15deg);opacity:0.3} 60%{transform:scale(1.15) rotate(5deg)} 100%{transform:scale(1) rotate(0)} }
     .cow-cell.has-x::after {
       content: '✕';
-      font-size: 20px; font-weight: 900;
-      color: rgba(0,0,0,0.25);
+      font-size: 16px; font-weight: 700;
+      color: rgba(0,0,0,0.18);
     }
-    .cow-cell.error-cell { animation: errorShake 0.3s ease; box-shadow: inset 0 0 0 2px var(--error); }
-    .cow-cell.hint-cell { box-shadow: inset 0 0 0 2px var(--gold); }
+    .cow-cell.error-cell { animation: errorShake 0.3s ease; box-shadow: inset 0 0 0 3px var(--error); }
+    .cow-cell.hint-cell { box-shadow: inset 0 0 0 3px var(--gold); animation: hintGlow 0.8s ease infinite alternate; }
+    @keyframes hintGlow { from{box-shadow:inset 0 0 0 3px var(--gold)} to{box-shadow:inset 0 0 8px 2px var(--gold)} }
 
     .cow-info {
-      display: flex; gap: 16px; margin-bottom: 10px;
+      display: flex; gap: 8px; margin-bottom: 12px;
       font-size: 13px; font-weight: 700;
+      flex-wrap: wrap; justify-content: center;
     }
     .cow-info-item { display: flex; align-items: center; gap: 4px; }
+
+    /* 牛牛棋关卡指示器 */
+    .level-indicator {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px; padding: 8px 16px;
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .level-dots { display: flex; gap: 6px; align-items: center; }
+    .level-dot {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; color: var(--text-dim);
+      transition: all 0.3s;
+    }
+    .level-dot.completed { background: var(--success); border-color: var(--success); color: #fff; }
+    .level-dot.current { border-color: var(--accent); color: var(--accent); background: rgba(224,96,80,0.08); transform: scale(1.15); }
+    .level-dot.locked { opacity: 0.4; }
+    .level-label { font-size: 12px; font-weight: 700; color: var(--text-dim); }
 
     /* ===== 颜色数独 ===== */
     .color-board {
@@ -455,11 +479,11 @@
     }
 
     /* 牛牛棋区域边框 */
-    .cow-cell.region-top { border-top: 3px solid rgba(0,0,0,0.35) !important; }
-    .cow-cell.region-bottom { border-bottom: 3px solid rgba(0,0,0,0.35) !important; }
-    .cow-cell.region-left { border-left: 3px solid rgba(0,0,0,0.35) !important; }
-    .cow-cell.region-right { border-right: 3px solid rgba(0,0,0,0.35) !important; }
-    .cow-info-item { padding: 4px 8px; border-radius: 8px; background: var(--surface); border: 2px solid var(--border); transition: all 0.2s; }
+    .cow-cell.region-top { border-top: 3px solid rgba(0,0,0,0.30) !important; }
+    .cow-cell.region-bottom { border-bottom: 3px solid rgba(0,0,0,0.30) !important; }
+    .cow-cell.region-left { border-left: 3px solid rgba(0,0,0,0.30) !important; }
+    .cow-cell.region-right { border-right: 3px solid rgba(0,0,0,0.30) !important; }
+    .cow-info-item { padding: 5px 10px; border-radius: 10px; background: var(--surface); border: 2px solid var(--border); transition: all 0.3s; }
     .cow-info-item.done { border-color: var(--success); background: rgba(92,184,92,0.08); }
 
     /* 色彩数独高亮 */
@@ -509,11 +533,13 @@
     /* ===== 响应式 ===== */
     @media (max-width: 420px) {
       :root { --cell-size: 36px; }
+      .cow-board { --cow-cell: 44px; }
       .numpad-btn { width: 34px; height: 38px; font-size: 16px; }
       .s-cell .notes span { font-size: 7px; }
     }
     @media (max-width: 360px) {
       :root { --cell-size: 32px; }
+      .cow-board { --cow-cell: 38px; }
     }
   </style>
 </head>
@@ -552,7 +578,7 @@
       <div class="mode-icon">🐮</div>
       <div class="mode-info">
         <div class="mode-name">牛牛棋</div>
-        <div class="mode-desc">每行每列每色恰好1只牛，牛与牛不相邻</div>
+        <div class="mode-desc">每行每列每色恰好1只牛，5关闯关模式</div>
       </div>
       <div class="mode-arrow">▸</div>
     </div>
@@ -610,6 +636,10 @@
     <div class="g-stat"><div class="g-stat-label">剩余</div><div class="g-stat-val" id="cow-remaining" style="color:var(--accent)">0</div></div>
     <button class="g-tool-btn" onclick="showRules('cow')">? 规则</button>
   </div>
+  <div class="level-indicator" id="cow-level-indicator">
+    <div class="level-label" id="cow-level-label">第 1 关</div>
+    <div class="level-dots" id="cow-level-dots"></div>
+  </div>
   <div class="cow-info" id="cow-info"></div>
   <div class="cow-board" id="cow-board"></div>
   <div class="g-tools">
@@ -617,7 +647,6 @@
     <button class="g-tool-btn" onclick="cowClear()">🗑 清除</button>
     <button class="g-tool-btn" onclick="cowHint()">💡 提示</button>
     <button class="g-tool-btn" onclick="cowCheck()">✓ 检查</button>
-    <button class="g-tool-btn" onclick="cowNewGame()">🔄 新局</button>
   </div>
 </div>
 
@@ -756,13 +785,13 @@ function showWin(emoji,title,stats,stars,isNewRecord,onRetry){
   document.getElementById('win-stats').innerHTML=stats;
   document.getElementById('win-new').classList.toggle('show',!!isNewRecord);
   document.getElementById('win-overlay').classList.add('active');
-  document.getElementById('win-retry').onclick=()=>{closeWin();onRetry();};
+  const retryBtn=document.getElementById('win-retry');retryBtn.textContent='再来一局';retryBtn.onclick=()=>{closeWin();onRetry();};
 }
 function closeWin(){document.getElementById('win-overlay').classList.remove('active');}
 
 // ===== 规则(首次自动弹出) =====
 const rulesData={
-  cow:{title:'🐮 牛牛棋规则',text:`在棋盘上放置牛，需满足：<br><br><strong>① 每行恰好1只牛</strong><br><strong>② 每列恰好1只牛</strong><br><strong>③ 每种颜色区域恰好1只牛</strong><br><strong>④ 牛与牛不能相邻</strong>（含对角线）<br><br>💡 点击放牛 / 再点移除<br>📌 长按或右键标记排除（✕）`},
+  cow:{title:'🐮 牛牛棋规则',text:`在棋盘上放置牛，需满足：<br><br><strong>① 每行恰好1只牛</strong><br><strong>② 每列恰好1只牛</strong><br><strong>③ 每种颜色区域恰好1只牛</strong><br><strong>④ 牛与牛不能相邻</strong>（含对角线）<br><br>🎯 每个难度共5关，由简到难<br>💡 前几关会预先放好部分牛作为提示<br>📌 点击放牛 / 再点移除<br>📌 长按或右键标记排除（✕）`},
   color:{title:'🎨 色彩数独规则',text:`用颜色填满棋盘，类似经典数独：<br><br><strong>① 每行不重复颜色</strong><br><strong>② 每列不重复颜色</strong><br><strong>③ 每个宫格内不重复颜色</strong><br><br>💡 先选格子，再选色盘颜色<br>📌 点击 ⌫ 擦除`},
   futoshiki:{title:'⚖️ 不等式数独规则',text:`在棋盘中填入1~N：<br><br><strong>① 每行每列不重复</strong><br><strong>② 满足所有不等式约束</strong><br>▼ = 上方 &gt; 下方，▲ = 上方 &lt; 下方<br>＜ ＞ = 左右大小关系<br><br>💡 选中格子后点数字填入`},
 };
@@ -789,9 +818,9 @@ function showDiff(mode){
       {label:'🌳 困难',desc:'高级技巧，烧脑挑战',bestKey:'sudoku_hard',fn:()=>startSudoku('hard')},
     ],
     cow:[
-      {label:'🌱 5×5',desc:'5种颜色，5只牛',bestKey:'cow_5',fn:()=>startCow(5)},
-      {label:'🌿 6×6',desc:'6种颜色，6只牛',bestKey:'cow_6',fn:()=>startCow(6)},
-      {label:'🌳 7×7',desc:'7种颜色，7只牛',bestKey:'cow_7',fn:()=>startCow(7)},
+      {label:'🌱 5×5 入门',desc:'5关闯关，从简到难',bestKey:'cow_5',fn:()=>startCow(5)},
+      {label:'🌿 6×6 进阶',desc:'5关闯关，逐步升级',bestKey:'cow_6',fn:()=>startCow(6)},
+      {label:'🌳 7×7 挑战',desc:'5关闯关，高手之路',bestKey:'cow_7',fn:()=>startCow(7)},
     ],
     color:[
       {label:'🌱 4×4',desc:'4色，2×2宫格',bestKey:'color_4',fn:()=>startColor(4)},
@@ -953,160 +982,346 @@ document.addEventListener('keydown',(e)=>{
 
 // ==========================================
 //  牛牛棋 (Queens/Cow placement puzzle)
+//  5关闯关制 + 渐进难度
 // ==========================================
 const CowGame = (() => {
   let size=0,colorMap=[],solution=[],playerBoard=[],history=[];
-  const COLORS=['#FFCDD2','#BBDEFB','#FFE0B2','#C8E6C9','#E1BEE7','#F8BBD0','#B2DFDB','#FFF9C4','#D1C4E9'];
-  const CDARK=['#E57373','#64B5F6','#FFB74D','#81C784','#BA68C8','#F06292','#4DB6AC','#FFF176','#9575CD'];
+  let currentLevel=1, totalLevels=5, levelTimes=[], currentSize=5;
 
-  function generate(n){
-    size=n;solution=Array(n).fill(-1);colorMap=Array.from({length:n},()=>Array(n).fill(0));
-    let found=false;
-    for(let retry=0;retry<100;retry++){solution=Array(n).fill(-1);if(placeQueens(0)){found=true;break;}}
-    if(!found)placeQueensSimple();
-    generateColorRegions();
-    playerBoard=Array.from({length:n},()=>Array(n).fill(0));history=[];
+  // 更柔和、更美观的配色方案
+  const COLORS=['#FFD6D6','#D6E8FF','#FFF0D0','#D6F5D6','#E8D6FF','#FFD6EE','#D0F0F0','#FFF8D6','#D6D6FF'];
+  const CDARK =['#FF8A8A','#6EB5FF','#FFB84D','#6FD06F','#B47AEF','#F06AAA','#4DC8C8','#FFE040','#8A8AEF'];
+
+  // 每个难度5关的尺寸配置（从简到难）
+  function getLevelConfig(baseSize, level) {
+    // level 1-5，从简到难
+    // 第1-2关：给更多提示牛（预填），第3关正常，第4-5关不给提示
+    const configs = {
+      5: [ // 5x5基础
+        { size: 5, preplace: 2 },  // 关1: 预填2只牛
+        { size: 5, preplace: 1 },  // 关2: 预填1只牛
+        { size: 5, preplace: 0 },  // 关3: 正常
+        { size: 5, preplace: 0 },  // 关4: 正常
+        { size: 6, preplace: 1 },  // 关5: 升级到6x6但给1只提示
+      ],
+      6: [
+        { size: 6, preplace: 2 },
+        { size: 6, preplace: 1 },
+        { size: 6, preplace: 0 },
+        { size: 7, preplace: 2 },
+        { size: 7, preplace: 1 },
+      ],
+      7: [
+        { size: 7, preplace: 2 },
+        { size: 7, preplace: 1 },
+        { size: 7, preplace: 0 },
+        { size: 8, preplace: 2 },
+        { size: 8, preplace: 1 },
+      ],
+    };
+    return (configs[baseSize] || configs[5])[level - 1];
   }
-  function placeQueens(row){
-    if(row===size)return true;
-    const cols=shuffle([...Array(size).keys()]);
-    for(const col of cols){if(canPlace(row,col)){solution[row]=col;if(placeQueens(row+1))return true;solution[row]=-1;}}
+
+  function generate(n, preplaceCount) {
+    size = n;
+    solution = Array(n).fill(-1);
+    colorMap = Array.from({length: n}, () => Array(n).fill(0));
+    let found = false;
+    for (let retry = 0; retry < 200; retry++) {
+      solution = Array(n).fill(-1);
+      if (placeQueens(0)) { found = true; break; }
+    }
+    if (!found) placeQueensSimple();
+    generateColorRegions();
+    playerBoard = Array.from({length: n}, () => Array(n).fill(0));
+    history = [];
+
+    // 预填一些牛作为提示（降低难度）
+    if (preplaceCount > 0) {
+      const rows = shuffle([...Array(n).keys()]);
+      for (let i = 0; i < Math.min(preplaceCount, n); i++) {
+        const r = rows[i], c = solution[r];
+        playerBoard[r][c] = 3; // 3 = 预填牛（不可移除）
+        // 自动标记周围8格
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && playerBoard[nr][nc] === 0) playerBoard[nr][nc] = 2;
+        }
+      }
+    }
+  }
+
+  function placeQueens(row) {
+    if (row === size) return true;
+    const cols = shuffle([...Array(size).keys()]);
+    for (const col of cols) { if (canPlace(row, col)) { solution[row] = col; if (placeQueens(row + 1)) return true; solution[row] = -1; } }
     return false;
   }
-  function placeQueensSimple(){const cols=shuffle([...Array(size).keys()]);for(let r=0;r<size;r++)solution[r]=cols[r];}
-  function canPlace(row,col){
-    for(let r=0;r<row;r++){if(solution[r]===col)return false;if(Math.abs(solution[r]-col)<=1&&Math.abs(r-row)<=1)return false;}
+  function placeQueensSimple() { const cols = shuffle([...Array(size).keys()]); for (let r = 0; r < size; r++) solution[r] = cols[r]; }
+  function canPlace(row, col) {
+    for (let r = 0; r < row; r++) { if (solution[r] === col) return false; if (Math.abs(solution[r] - col) <= 1 && Math.abs(r - row) <= 1) return false; }
     return true;
   }
-  function generateColorRegions(){
-    // BFS从牛位置扩展，保证连通
-    const assigned=Array.from({length:size},()=>Array(size).fill(-1));
-    const queues=[];
-    for(let r=0;r<size;r++){assigned[r][solution[r]]=r;queues.push([[r,solution[r]]]);}
-    const areas=Array(size).fill(1);
-    const target=Math.ceil(size*size/size);
-    let remaining=size*size-size;
-    for(let round=0;round<size*size*2&&remaining>0;round++){
-      let any=false;
-      for(let color=0;color<size;color++){
-        if(areas[color]>=target+1||!queues[color].length)continue;
-        const nq=[];let expanded=false;
-        for(const[r,c]of queues[color]){
-          const dirs=shuffle([[-1,0],[1,0],[0,-1],[0,1]]);
-          for(const[dr,dc]of dirs){
-            const nr=r+dr,nc=c+dc;
-            if(nr>=0&&nr<size&&nc>=0&&nc<size&&assigned[nr][nc]===-1){
-              assigned[nr][nc]=color;areas[color]++;remaining--;nq.push([nr,nc]);expanded=true;any=true;
-              if(areas[color]>=target+1)break;
+
+  function generateColorRegions() {
+    const assigned = Array.from({length: size}, () => Array(size).fill(-1));
+    const queues = [];
+    for (let r = 0; r < size; r++) { assigned[r][solution[r]] = r; queues.push([[r, solution[r]]]); }
+    const areas = Array(size).fill(1);
+    const target = Math.ceil(size * size / size);
+    let remaining = size * size - size;
+    for (let round = 0; round < size * size * 2 && remaining > 0; round++) {
+      let any = false;
+      for (let color = 0; color < size; color++) {
+        if (areas[color] >= target + 1 || !queues[color].length) continue;
+        const nq = []; let expanded = false;
+        for (const [r, c] of queues[color]) {
+          const dirs = shuffle([[-1, 0], [1, 0], [0, -1], [0, 1]]);
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < size && nc >= 0 && nc < size && assigned[nr][nc] === -1) {
+              assigned[nr][nc] = color; areas[color]++; remaining--; nq.push([nr, nc]); expanded = true; any = true;
+              if (areas[color] >= target + 1) break;
             }
           }
-          if(areas[color]>=target+1)break;
-          nq.push([r,c]);
+          if (areas[color] >= target + 1) break;
+          nq.push([r, c]);
         }
-        queues[color]=nq.filter(([r,c])=>[[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc])=>{const nr=r+dr,nc=c+dc;return nr>=0&&nr<size&&nc>=0&&nc<size&&assigned[nr][nc]===-1;}));
+        queues[color] = nq.filter(([r, c]) => [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dr, dc]) => { const nr = r + dr, nc = c + dc; return nr >= 0 && nr < size && nc >= 0 && nc < size && assigned[nr][nc] === -1; }));
       }
-      if(!any)break;
+      if (!any) break;
     }
-    // 兜底
-    for(let r=0;r<size;r++)for(let c=0;c<size;c++){
-      if(assigned[r][c]===-1){
-        for(let d=1;d<size*2;d++){let f=false;for(let dr=-d;dr<=d&&!f;dr++)for(let dc=-d;dc<=d&&!f;dc++){
-          if(Math.abs(dr)+Math.abs(dc)!==d)continue;
-          const nr=r+dr,nc=c+dc;
-          if(nr>=0&&nr<size&&nc>=0&&nc<size&&assigned[nr][nc]!==-1){assigned[r][c]=assigned[nr][nc];f=true;}
-        }if(f)break;}
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (assigned[r][c] === -1) {
+        for (let d = 1; d < size * 2; d++) { let f = false; for (let dr = -d; dr <= d && !f; dr++) for (let dc = -d; dc <= d && !f; dc++) {
+          if (Math.abs(dr) + Math.abs(dc) !== d) continue;
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && assigned[nr][nc] !== -1) { assigned[r][c] = assigned[nr][nc]; f = true; }
+        } if (f) break; }
       }
     }
-    colorMap=assigned;
+    colorMap = assigned;
   }
-  function render(){
-    const boardEl=document.getElementById('cow-board');
-    boardEl.style.gridTemplateColumns=`repeat(${size}, var(--cell-size))`;boardEl.innerHTML='';
-    for(let r=0;r<size;r++){for(let c=0;c<size;c++){
-      const cell=document.createElement('div');cell.className='cow-cell';
-      const ci=colorMap[r][c];cell.style.background=COLORS[ci%COLORS.length];
-      // 区域边框
-      if(r===0||colorMap[r-1][c]!==ci)cell.classList.add('region-top');
-      if(r===size-1||(colorMap[r+1]&&colorMap[r+1][c]!==ci))cell.classList.add('region-bottom');
-      if(c===0||colorMap[r][c-1]!==ci)cell.classList.add('region-left');
-      if(c===size-1||colorMap[r][c+1]!==ci)cell.classList.add('region-right');
-      if(playerBoard[r][c]===1){cell.textContent='🐮';cell.classList.add('has-cow');}
-      else if(playerBoard[r][c]===2)cell.classList.add('has-x');
-      cell.onclick=(e)=>{e.preventDefault();toggleCow(r,c);};
-      cell.oncontextmenu=(e)=>{e.preventDefault();toggleX(r,c);};
-      let ht;
-      cell.ontouchstart=(e)=>{ht=setTimeout(()=>{e.preventDefault();toggleX(r,c);ht=-1;},400);};
-      cell.ontouchend=(e)=>{if(ht===-1){e.preventDefault();return;}clearTimeout(ht);};
+
+  function renderLevelIndicator() {
+    const dots = document.getElementById('cow-level-dots');
+    const label = document.getElementById('cow-level-label');
+    label.textContent = `第 ${currentLevel}/${totalLevels} 关`;
+    dots.innerHTML = '';
+    for (let i = 1; i <= totalLevels; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'level-dot';
+      if (i < currentLevel) { dot.classList.add('completed'); dot.textContent = '✓'; }
+      else if (i === currentLevel) { dot.classList.add('current'); dot.textContent = i; }
+      else { dot.classList.add('locked'); dot.textContent = i; }
+      dots.appendChild(dot);
+    }
+  }
+
+  function render() {
+    renderLevelIndicator();
+    const boardEl = document.getElementById('cow-board');
+    boardEl.style.gridTemplateColumns = `repeat(${size}, var(--cow-cell))`;
+    boardEl.innerHTML = '';
+    for (let r = 0; r < size; r++) { for (let c = 0; c < size; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cow-cell';
+      const ci = colorMap[r][c];
+      cell.style.background = COLORS[ci % COLORS.length];
+      if (r === 0 || colorMap[r - 1][c] !== ci) cell.classList.add('region-top');
+      if (r === size - 1 || (colorMap[r + 1] && colorMap[r + 1][c] !== ci)) cell.classList.add('region-bottom');
+      if (c === 0 || colorMap[r][c - 1] !== ci) cell.classList.add('region-left');
+      if (c === size - 1 || colorMap[r][c + 1] !== ci) cell.classList.add('region-right');
+
+      if (playerBoard[r][c] === 1) { cell.textContent = '🐮'; cell.classList.add('has-cow'); }
+      else if (playerBoard[r][c] === 3) {
+        // 预填牛：显示为半透明固定牛
+        cell.textContent = '🐮'; cell.classList.add('has-cow');
+        cell.style.opacity = '0.7';
+        cell.style.cursor = 'default';
+      }
+      else if (playerBoard[r][c] === 2) cell.classList.add('has-x');
+
+      if (playerBoard[r][c] !== 3) {
+        cell.onclick = (e) => { e.preventDefault(); toggleCow(r, c); };
+        cell.oncontextmenu = (e) => { e.preventDefault(); toggleX(r, c); };
+        let ht;
+        cell.ontouchstart = (e) => { ht = setTimeout(() => { e.preventDefault(); toggleX(r, c); ht = -1; }, 400); };
+        cell.ontouchend = (e) => { if (ht === -1) { e.preventDefault(); return; } clearTimeout(ht); };
+      }
       boardEl.appendChild(cell);
     }}
-    let placed=0;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(playerBoard[r][c]===1)placed++;
-    document.getElementById('cow-remaining').textContent=size-placed;
-    const info=document.getElementById('cow-info');let html='';
-    for(let i=0;i<size;i++){
-      let has=false;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(colorMap[r][c]===i&&playerBoard[r][c]===1)has=true;
-      html+=`<div class="cow-info-item${has?' done':''}"><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${COLORS[i%COLORS.length]};border:2px solid ${CDARK[i%CDARK.length]}"></span>${has?'🐮':'—'}</div>`;
+
+    let placed = 0;
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (playerBoard[r][c] === 1 || playerBoard[r][c] === 3) placed++;
+    document.getElementById('cow-remaining').textContent = size - placed;
+
+    const info = document.getElementById('cow-info');
+    let html = '';
+    for (let i = 0; i < size; i++) {
+      let has = false;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (colorMap[r][c] === i && (playerBoard[r][c] === 1 || playerBoard[r][c] === 3)) has = true;
+      html += `<div class="cow-info-item${has ? ' done' : ''}"><span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:${COLORS[i % COLORS.length]};border:2px solid ${CDARK[i % CDARK.length]}"></span>${has ? '🐮' : '—'}</div>`;
     }
-    info.innerHTML=html;
+    info.innerHTML = html;
   }
-  function toggleCow(r,c){history.push(JSON.parse(JSON.stringify(playerBoard)));if(playerBoard[r][c]===1){playerBoard[r][c]=0;}else{playerBoard[r][c]=1;sfxPlace();autoExclude(r,c);}render();checkCowWin();}
-  function autoExclude(r,c){
-    // 放牛后自动标记周围8格为X
-    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
-      if(!dr&&!dc)continue;const nr=r+dr,nc=c+dc;
-      if(nr>=0&&nr<size&&nc>=0&&nc<size&&playerBoard[nr][nc]===0)playerBoard[nr][nc]=2;
-    }
+
+  function toggleCow(r, c) {
+    if (playerBoard[r][c] === 3) return; // 预填牛不可操作
+    history.push(JSON.parse(JSON.stringify(playerBoard)));
+    if (playerBoard[r][c] === 1) { playerBoard[r][c] = 0; }
+    else { playerBoard[r][c] = 1; sfxPlace(); autoExclude(r, c); }
+    render(); checkCowWin();
   }
-  function toggleX(r,c){history.push(JSON.parse(JSON.stringify(playerBoard)));if(playerBoard[r][c]===2)playerBoard[r][c]=0;else if(playerBoard[r][c]===0)playerBoard[r][c]=2;render();}
-  function undo(){if(!history.length)return;playerBoard=history.pop();render();}
-  function clear(){history.push(JSON.parse(JSON.stringify(playerBoard)));playerBoard=Array.from({length:size},()=>Array(size).fill(0));render();}
-  function hint(){
-    for(let r=0;r<size;r++){
-      if(playerBoard[r][solution[r]]===1)continue;
-      let rowHas=false;for(let c=0;c<size;c++)if(playerBoard[r][c]===1)rowHas=true;
-      if(rowHas)continue;
-      history.push(JSON.parse(JSON.stringify(playerBoard)));
-      playerBoard[r][solution[r]]=1;sfxSuccess();render();
-      const cells=document.querySelectorAll('.cow-cell');
-      const idx=r*size+solution[r];if(cells[idx])cells[idx].classList.add('hint-cell');
-      setTimeout(()=>{if(cells[idx])cells[idx].classList.remove('hint-cell');},1500);
-      checkCowWin();return;
+  function autoExclude(r, c) {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < size && nc >= 0 && nc < size && playerBoard[nr][nc] === 0) playerBoard[nr][nc] = 2;
     }
   }
-  function check(){
-    const cells=document.querySelectorAll('.cow-cell');let hasErr=false;
-    for(let r=0;r<size;r++){let cnt=0;for(let c=0;c<size;c++)if(playerBoard[r][c]===1)cnt++;
-      if(cnt>1){hasErr=true;for(let c=0;c<size;c++)if(playerBoard[r][c]===1)cells[r*size+c].classList.add('error-cell');}}
-    for(let c=0;c<size;c++){let cnt=0;for(let r=0;r<size;r++)if(playerBoard[r][c]===1)cnt++;
-      if(cnt>1){hasErr=true;for(let r=0;r<size;r++)if(playerBoard[r][c]===1)cells[r*size+c].classList.add('error-cell');}}
-    for(let r=0;r<size;r++)for(let c=0;c<size;c++){
-      if(playerBoard[r][c]!==1)continue;
-      for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;
-        const nr=r+dr,nc=c+dc;
-        if(nr>=0&&nr<size&&nc>=0&&nc<size&&playerBoard[nr][nc]===1){hasErr=true;cells[r*size+c].classList.add('error-cell');cells[nr*size+nc].classList.add('error-cell');}
+  function toggleX(r, c) {
+    if (playerBoard[r][c] === 3) return;
+    history.push(JSON.parse(JSON.stringify(playerBoard)));
+    if (playerBoard[r][c] === 2) playerBoard[r][c] = 0;
+    else if (playerBoard[r][c] === 0) playerBoard[r][c] = 2;
+    render();
+  }
+  function undo() { if (!history.length) return; playerBoard = history.pop(); render(); }
+  function clear() {
+    history.push(JSON.parse(JSON.stringify(playerBoard)));
+    // 只清除非预填的
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (playerBoard[r][c] !== 3) playerBoard[r][c] = 0;
+    // 重新生成预填牛的排除标记
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (playerBoard[r][c] === 3) {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && playerBoard[nr][nc] === 0) playerBoard[nr][nc] = 2;
+        }
       }
     }
-    if(hasErr)sfxError();else sfxSuccess();
-    setTimeout(()=>document.querySelectorAll('.error-cell').forEach(c=>c.classList.remove('error-cell')),1000);
+    render();
   }
-  function checkCowWin(){
-    let placed=0;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(playerBoard[r][c]===1)placed++;
-    if(placed!==size)return;
-    for(let i=0;i<size;i++){let rc=0,cc=0;for(let j=0;j<size;j++){if(playerBoard[i][j]===1)rc++;if(playerBoard[j][i]===1)cc++;}if(rc!==1||cc!==1)return;}
-    for(let color=0;color<size;color++){let cnt=0;for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(colorMap[r][c]===color&&playerBoard[r][c]===1)cnt++;if(cnt!==1)return;}
-    for(let r=0;r<size;r++)for(let c=0;c<size;c++){if(playerBoard[r][c]!==1)continue;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const nr=r+dr,nc=c+dc;if(nr>=0&&nr<size&&nc>=0&&nc<size&&playerBoard[nr][nc]===1)return;}}
-    const time=timerSeconds;const stars=time<60?3:time<180?2:1;
-    const isNew=checkAndSetBest('cow_'+size,time,0);
-    setTimeout(()=>showWin('🐮','牛牛棋完成！',`<div class="win-stat">棋盘 <strong>${size}×${size}</strong></div><div class="win-stat">用时 <strong>${formatTime(time)}</strong></div>`,stars,isNew,()=>startCow(size)),300);
+  function hint() {
+    for (let r = 0; r < size; r++) {
+      if (playerBoard[r][solution[r]] === 1 || playerBoard[r][solution[r]] === 3) continue;
+      let rowHas = false;
+      for (let c = 0; c < size; c++) if (playerBoard[r][c] === 1 || playerBoard[r][c] === 3) rowHas = true;
+      if (rowHas) continue;
+      history.push(JSON.parse(JSON.stringify(playerBoard)));
+      playerBoard[r][solution[r]] = 1; autoExclude(r, solution[r]); sfxSuccess(); render();
+      const cells = document.querySelectorAll('.cow-cell');
+      const idx = r * size + solution[r];
+      if (cells[idx]) cells[idx].classList.add('hint-cell');
+      setTimeout(() => { if (cells[idx]) cells[idx].classList.remove('hint-cell'); }, 1500);
+      checkCowWin(); return;
+    }
   }
-  return{generate,render,undo,clear,hint,check,get size(){return size;}};
+  function check() {
+    const cells = document.querySelectorAll('.cow-cell'); let hasErr = false;
+    for (let r = 0; r < size; r++) { let cnt = 0; for (let c = 0; c < size; c++) if (playerBoard[r][c] === 1 || playerBoard[r][c] === 3) cnt++;
+      if (cnt > 1) { hasErr = true; for (let c = 0; c < size; c++) if (playerBoard[r][c] === 1 || playerBoard[r][c] === 3) cells[r * size + c].classList.add('error-cell'); } }
+    for (let c = 0; c < size; c++) { let cnt = 0; for (let r = 0; r < size; r++) if (playerBoard[r][c] === 1 || playerBoard[r][c] === 3) cnt++;
+      if (cnt > 1) { hasErr = true; for (let r = 0; r < size; r++) if (playerBoard[r][c] === 1 || playerBoard[r][c] === 3) cells[r * size + c].classList.add('error-cell'); } }
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (playerBoard[r][c] !== 1 && playerBoard[r][c] !== 3) continue;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < size && nc >= 0 && nc < size && (playerBoard[nr][nc] === 1 || playerBoard[nr][nc] === 3)) { hasErr = true; cells[r * size + c].classList.add('error-cell'); cells[nr * size + nc].classList.add('error-cell'); }
+      }
+    }
+    if (hasErr) sfxError(); else sfxSuccess();
+    setTimeout(() => document.querySelectorAll('.error-cell').forEach(c => c.classList.remove('error-cell')), 1000);
+  }
+  function checkCowWin() {
+    let placed = 0;
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (playerBoard[r][c] === 1 || playerBoard[r][c] === 3) placed++;
+    if (placed !== size) return;
+    // 验证行列唯一
+    for (let i = 0; i < size; i++) {
+      let rc = 0, cc = 0;
+      for (let j = 0; j < size; j++) { if (playerBoard[i][j] === 1 || playerBoard[i][j] === 3) rc++; if (playerBoard[j][i] === 1 || playerBoard[j][i] === 3) cc++; }
+      if (rc !== 1 || cc !== 1) return;
+    }
+    // 验证每种颜色区域恰好1只
+    for (let color = 0; color < size; color++) {
+      let cnt = 0;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (colorMap[r][c] === color && (playerBoard[r][c] === 1 || playerBoard[r][c] === 3)) cnt++;
+      if (cnt !== 1) return;
+    }
+    // 验证不相邻
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (playerBoard[r][c] !== 1 && playerBoard[r][c] !== 3) continue;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < size && nc >= 0 && nc < size && (playerBoard[nr][nc] === 1 || playerBoard[nr][nc] === 3)) return;
+      }
+    }
+    // 过关！
+    const time = timerSeconds;
+    levelTimes.push(time);
+
+    if (currentLevel < totalLevels) {
+      // 还有下一关
+      const stars = time < 60 ? 3 : time < 180 ? 2 : 1;
+      setTimeout(() => showWin('🐮', `第 ${currentLevel} 关完成！`,
+        `<div class="win-stat">棋盘 <strong>${size}×${size}</strong></div><div class="win-stat">用时 <strong>${formatTime(time)}</strong></div><div class="win-stat" style="color:var(--accent2)">还剩 ${totalLevels - currentLevel} 关</div>`,
+        stars, false,
+        () => { currentLevel++; startCowLevel(); }
+      ), 300);
+      // 修改按钮文字
+      setTimeout(() => { document.getElementById('win-retry').textContent = '▸ 下一关'; }, 350);
+    } else {
+      // 全部通关！
+      const totalTime = levelTimes.reduce((a, b) => a + b, 0);
+      const stars = totalTime < 300 ? 3 : totalTime < 600 ? 2 : 1;
+      const isNew = checkAndSetBest('cow_' + currentSize, totalTime, 0);
+      setTimeout(() => showWin('🏆', '全部通关！',
+        `<div class="win-stat">难度 <strong>${currentSize}×${currentSize}</strong></div><div class="win-stat">总用时 <strong>${formatTime(totalTime)}</strong></div><div class="win-stat">完成 <strong>${totalLevels}</strong> 关</div>`,
+        stars, isNew,
+        () => startCow(currentSize)
+      ), 300);
+      setTimeout(() => { document.getElementById('win-retry').textContent = '🔄 再来一轮'; }, 350);
+    }
+  }
+
+  function startLevel() {
+    const config = getLevelConfig(currentSize, currentLevel);
+    showLoading();
+    setTimeout(() => {
+      generate(config.size, config.preplace);
+      hideLoading();
+      render();
+      startTimer('cow-time');
+    }, 50);
+  }
+
+  return {
+    generate, render, undo, clear, hint, check,
+    get size() { return size; },
+    get currentSize() { return currentSize; },
+    startSession(baseSize) {
+      currentSize = baseSize;
+      currentLevel = 1;
+      levelTimes = [];
+      showScreen('cow-screen');
+      showRulesIfFirst('cow');
+      startLevel();
+    },
+    startLevel
+  };
 })();
 
-function startCow(n){showLoading();setTimeout(()=>{CowGame.generate(n);hideLoading();showScreen('cow-screen');CowGame.render();startTimer('cow-time');showRulesIfFirst('cow');},50);}
-function cowUndo(){CowGame.undo();}
-function cowClear(){CowGame.clear();}
-function cowHint(){CowGame.hint();}
-function cowCheck(){CowGame.check();}
-function cowNewGame(){startCow(CowGame.size||5);}
+function startCow(n) { CowGame.startSession(n); }
+function startCowLevel() { CowGame.startLevel(); }
+function cowUndo() { CowGame.undo(); }
+function cowClear() { CowGame.clear(); }
+function cowHint() { CowGame.hint(); }
+function cowCheck() { CowGame.check(); }
 
 // ==========================================
 //  色彩数独
